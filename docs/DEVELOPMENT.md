@@ -1,6 +1,6 @@
 # Локальная разработка
 
-Последнее обновление: **30 ноября 2026 года**.
+Последнее обновление: **1 декабря 2026 года**.
 
 ## Требования
 
@@ -131,6 +131,28 @@ checksum, а R-046 — macOS artifact и Android Studio source archives. IDE sou
 artifacts не используется.
 `gradlew` хранится executable (`100755`). Linux CI намеренно не выполняет `chmod`, чтобы
 потеря file mode ломала clean-clone проверку, а не пользовательский импорт.
+Команды восстановления после очистки кэша и обновления checksum вынесены в
+[`GRADLE_CHECKSUMS.md`](GRADLE_CHECKSUMS.md).
+
+## Android TV Emulator на macOS
+
+Android Emulator 36.4.9 на Apple Silicon может падать с exit code 139 / `SIGSEGV` при
+вводе мышью во встроенном Running Devices window. Crash report указывает
+`multitouch_update_pointer → android_virtio_kbd_mouse_event`; сообщения ANGLE, WebView,
+`NetworkSecurityConfig` и `Skipped frames` перед падением не являются его причиной.
+
+Workaround для Android Studio 2026.1.3:
+
+1. Откройте `Settings → Tools → Emulator`.
+2. Отключите `Launch in the Running Devices tool window`.
+3. Запускайте AVD в отдельном окне.
+
+TV AVD имеет `hw.screen=no-touch`: клики мышью по приложению намеренно не работают.
+Навигация выполняется стрелками, подтверждение — `Enter`, возврат — `Esc`; владелец
+подтвердил работу этих кнопок после обхода crash.
+
+Для `Television_1080p` дополнительно выбран `Graphics: Software`, чтобы исключить отдельный
+gfxstream/host-GPU crash. Wipe Data, удаление AVD и изменение приложения не требуются.
 
 `.github/workflows/android.yml` на push в `main` и pull request выполняет clean-clone subset
 `testDebugUnitTest lintDebug assembleDebug` с JDK 17 / SDK 37. Official Actions закреплены

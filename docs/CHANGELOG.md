@@ -9,6 +9,11 @@
 
 ## [Unreleased]
 
+- Добавлена самостоятельная памятка по восстановлению и обновлению Gradle checksums после
+  очистки кэша или изменения dependencies/toolchain.
+- Зафиксирован и обойдён host crash Android Emulator 36.4.9 (R-047): embedded Running
+  Devices посылал mouse event в no-touch TV AVD и падал в `multitouch_update_pointer`.
+  Запуск в отдельном emulator window стабилен; приложение не менялось.
 - Исправлен импорт свежего clone в Android Studio на macOS (R-046): strict dependency
   verification теперь содержит точные SHA-256 для 275 IDE source-артефактов, 15 Javadoc
   archives и platform-specific macOS AAPT2. Проверка зависимостей не отключалась и не

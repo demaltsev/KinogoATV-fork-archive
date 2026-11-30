@@ -1,6 +1,20 @@
 # Стратегия тестирования
 
-Последнее обновление: **30 ноября 2026 года**.
+Последнее обновление: **1 декабря 2026 года**.
+
+## Android TV emulator host crash — R-047
+
+На macOS 15.6.1 arm64 Android Emulator 36.4.9 завершал весь `Television_1080p` с
+exit 139 / `SIGSEGV` после запуска debug APK во встроенном Running Devices window.
+Приложение не имело `FATAL EXCEPTION`; одинаковые crash reports указывали
+`multitouch_update_pointer → android_virtio_kbd_mouse_event`. После отключения
+`Settings → Tools → Emulator → Launch in the Running Devices tool window` Studio запустила
+тот же AVD отдельным окном без `-qt-hide-window`. APK установлен и стартовал; через
+20 секунд QEMU и процесс `com.kinogo.atv` оставались живы, `sys.boot_completed=1`.
+Владелец подтвердил навигацию стрелками/Enter; mouse click не является TV input для
+`hw.screen=no-touch`.
+Использовался только disposable emulator; реальный TV не подключался. Это tooling smoke,
+не полная UI/playback/media-key приёмка.
 
 ## Android Studio clean-clone import — R-046
 

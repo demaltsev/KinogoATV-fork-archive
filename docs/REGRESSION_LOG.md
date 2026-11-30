@@ -1,6 +1,6 @@
 # Реестр регрессий и точек отката
 
-Последнее обновление: **30 ноября 2026 года**.
+Последнее обновление: **1 декабря 2026 года**.
 
 Назначение этого файла — служить долговременной памятью разработки. Запись не удаляется после
 исправления: статус меняется на `Resolved`, добавляются fix/guard и verified baseline.
@@ -1404,6 +1404,33 @@ C-002 нельзя переименовывать в B-002 и помечать b
   clean-clone разработки нельзя).
 - Связанные файлы: `gradle/verification-metadata.xml`, `gradlew`,
   `.github/workflows/android.yml`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`.
+
+### R-047 — Android TV AVD падал после запуска приложения во встроенном окне Studio
+
+- Статус: Resolved local tooling workaround; приложение не менялось.
+- Обнаружено: 30 ноября 2026 года при первом запуске debug APK на новом TV AVD.
+- Affected version/commit: Android Emulator 36.4.9 / macOS 15.6.1 arm64 /
+  Android Studio 2026.1.3 Patch 1; source `37f926e` не является причиной.
+- Last-known-good: тот же AVD в отдельном emulator window без Studio input streaming.
+- First-bad: неизвестен; сбой относится к host Emulator 36.4.9, не к app commit.
+- Устройство/Android/source: `Television_1080p`, Android TV API 33 arm64, Apple M1 Pro.
+- Воспроизведение: embedded запуск добавляет `-qt-hide-window`; после install/start
+  `qemu-system-aarch64` завершается exit 139 / `SIGSEGV`. Процесс приложения не выдаёт
+  `FATAL EXCEPTION` перед потерей всего AVD.
+- Причина: macOS crash reports стабильно указывают
+  `multitouch_update_pointer → android_virtio_kbd_mouse_event → EventSender<MouseEvent>`.
+  Studio Running Devices отправляет mouse event в no-touch TV AVD и триггерит host bug.
+- Исправление: в `Settings → Tools → Emulator` отключён `Launch in the Running Devices
+  tool window`; AVD запускается отдельным окном. Локально также выбран Software graphics.
+- Protective test: Studio command больше не содержит `-qt-hide-window`; debug APK
+  установлен и запущен, через 20 секунд QEMU и `com.kinogo.atv` живы,
+  `sys.boot_completed=1`. Владелец подтвердил D-pad-навигацию; mouse click не ожидается
+  для `hw.screen=no-touch` TV profile.
+- Runtime verification: только disposable emulator; пользовательский TV/данные не
+  затрагивались. Полная playback/focus/media-key приёмка не выполнялась.
+- Rollback point: не применим к app source; workaround хранится в локальных Studio/AVD
+  settings.
+- Связанные файлы: `docs/DEVELOPMENT.md`, `docs/TESTING.md`.
 
 ## Шаблон новой записи
 

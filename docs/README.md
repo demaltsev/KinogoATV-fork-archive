@@ -4,7 +4,7 @@
 Документы разделены по назначению, чтобы не смешивать пользовательское описание, текущее
 состояние, архитектурные контракты и исторические исследования.
 
-Последняя ревизия индекса: **12 октября 2026 года**.
+Последняя ревизия индекса: **1 декабря 2026 года**.
 
 ## Быстрый старт для нового чата
 
@@ -96,6 +96,7 @@ signed manifest, Android CI и Pages deployment. Без hardware evidence releas
 | [`PLAYBACK.md`](PLAYBACK.md) | Discovery, адаптеры, Media3, Web fallback и resume | При любом изменении воспроизведения |
 | [`SECURITY.md`](SECURITY.md) | Секреты, SSRF, CAPTCHA, updater, signing и repository hygiene | При изменении trust boundary |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Подготовка окружения и команды Gradle/ADB | При обновлении toolchain или процесса сборки |
+| [`GRADLE_CHECKSUMS.md`](GRADLE_CHECKSUMS.md) | Быстрое восстановление и обновление dependency/wrapper checksums | После очистки кэша или обновления dependencies/toolchain |
 | [`TESTING.md`](TESTING.md) | Автотесты, TV-матрица и безопасная работа с данными | При появлении новых проверок или устройств |
 | [`RELEASE_PROCESS.md`](RELEASE_PROCESS.md) | Версия, подпись, updater contract, упаковка и публикация | При каждом выпуске |
 | [`DECISIONS.md`](DECISIONS.md) | Ключевые архитектурные и продуктовые решения | При новом решении или пересмотре старого |
