@@ -2,6 +2,16 @@
 
 Последнее обновление: **30 ноября 2026 года**.
 
+## Удаление Gradle checksum policy — D-043
+
+По решению владельца удалены dependency verification metadata и checksum Gradle
+distribution. Реальный Android Studio Sync — **SUCCESS за 1 с 57 мс**. Canonical
+`testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=1
+-Pkotlin.compiler.execution.strategy=in-process` — **SUCCESS за 8 мин 2 с**:
+**92 suites / 491 test**, 0 failures/errors, lint **0 errors / 16 warnings**, debug APK
+собран. Приложение и runtime-контракты не менялись; TV/ADB/эмулятор не использовались.
+Исторические strict verification результаты ниже сохранены только как evidence R-046/C-012.
+
 ## Android Studio clean-clone import — R-046
 
 На macOS 15.6.1 arm64 / Android Studio 2026.1.3 Patch 1 fresh clone остановился на strict

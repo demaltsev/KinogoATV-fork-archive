@@ -525,7 +525,8 @@ device-bound.
   states; разделение cookie sessions на browse/search пока не вводилось.
 - `reduceMotion` применяется только к части Settings UI.
 - GitHub Actions clean-clone Android workflow и Pages deployment получили первые зелёные
-  runs для merge `367bcf2`; dependency verification добавлена в C-012. На disposable
+  runs для merge `367bcf2`; dependency verification добавлена в C-012 и позднее удалена
+  для приватной локальной разработки по D-043. На disposable
   Android TV API 28 emulator instrumentation-набор прошёл 8/8; реальный API 28 TV не
   использовался.
 
