@@ -121,10 +121,14 @@ KINOGO_SIGNING_KEY_PASSWORD=<secret>
 а повторный обычный strict-run — за 1 мин 20 с: 90 suites / 473 tests, lint 0 errors и
 только два version advisory; release 6 703 237 bytes, один DEX.
 
-По решению D-043 для текущей приватной локальной разработки dependency verification
-metadata и checksum Gradle distribution отсутствуют. Новые зависимости по-прежнему
-добавляются только из штатных HTTPS-репозиториев после review координат и версии. Перед
-публичной публикацией или расширением круга разработчиков это решение пересматривается.
+Gradle wrapper закреплён официальной SHA-256 суммой distribution, а зависимости —
+`gradle/verification-metadata.xml`. Обновлять metadata разрешено только адресно после review
+версий и источников; обычная canonical-команда обязана проходить без
+`--write-verification-metadata`. Metadata должна включать platform-specific AGP tools для
+Windows, Linux и macOS: C-012 PR CI fail-closed обнаружил отсутствующий Linux AAPT2
+checksum, а R-046 — macOS artifact и Android Studio source archives. IDE sources также
+и Javadoc archives проверяются точными checksum; wildcard trust для documentation
+artifacts не используется.
 `gradlew` хранится executable (`100755`). Linux CI намеренно не выполняет `chmod`, чтобы
 потеря file mode ломала clean-clone проверку, а не пользовательский импорт.
 

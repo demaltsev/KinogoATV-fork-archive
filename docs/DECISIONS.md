@@ -816,19 +816,3 @@ N+1 Details GET для всех постеров. Нельзя дописыва�
 routes: DLE search имеет свой action. Catalog/xSort/query/pagination, account mutations
 и сохраняемые content IDs/paths остаются прежними. Все пять разделов используют общий
 mapper/grid/`PosterCard`; отсутствие рейтинга в самом HTML не заменяется выдуманным числом.
-
-## D-043 — Для приватной локальной разработки Gradle checksums не поддерживаются
-
-- Дата: 30 ноября 2026 года
-- Статус: принято по прямому решению владельца; заменяет checksum-часть D-038
-
-Пока проект не публикуется и разрабатывается владельцем локально, стоимость поддержки
-точного allowlist IDE/build artifacts выше его пользы. Поэтому
-`gradle/verification-metadata.xml` и `distributionSha256Sum` удалены. Это не отключает
-HTTPS и не меняет runtime-защиту приложения, updater, APK signing, R8/resource shrinking
-или review новых dependency coordinates.
-
-Следствие: Gradle доверяет TLS и штатным `google()`, `mavenCentral()` и
-`gradlePluginPortal()`. Перед публикацией проекта либо подключением других разработчиков
-решение пересматривается; прежний strict snapshot доступен в commit
-`8d64285f7ee2338e305ae3005169f2ac0ab6ea10`.

@@ -1375,8 +1375,7 @@ C-002 нельзя переименовывать в B-002 и помечать b
 
 ### R-046 — Fresh clone не импортировался в Android Studio на macOS
 
-- Статус: Resolved исторически; Android Studio Sync PASS. Позднее strict verification
-  целиком удалена по решению D-043, поэтому exact allowlist больше не текущий контракт.
+- Статус: Resolved in working tree; Android Studio Sync PASS.
 - Обнаружено: 30 ноября 2026 года при открытии свежего clone владельцем.
 - Affected version/commit: `977f90c3820a7663642f6f572d9184b2f6ae0e1b`, published
   application остаётся `0.6.3/code23`.

@@ -2,24 +2,6 @@
 
 Последнее обновление: **30 ноября 2026 года**.
 
-## Упрощение локальной Gradle-сборки — 2026-11-30 / D-043
-
-По прямому решению владельца проект пока не публикуется, поэтому удалены
-`gradle/verification-metadata.xml` и `distributionSha256Sum` из Gradle wrapper. Gradle
-больше не сверяет локальный allowlist checksum зависимостей и архива дистрибутива.
-Репозитории остаются штатными HTTPS (`google()`, `mavenCentral()`,
-`gradlePluginPortal()`); runtime-защита приложения, HTTPS/public-DNS/SSRF policy,
-APK updater verification и signing не менялись. Rollback к строгой проверке — commit
-`8d64285f7ee2338e305ae3005169f2ac0ab6ea10`.
-
-После удаления checksum policy реальный Android Studio Sync — **SUCCESS за 1 с 57 мс**.
-Canonical `testDebugUnitTest lintDebug assembleDebug` — **SUCCESS за 8 мин 2 с**:
-**92 suites / 491 test**, 0 failures/errors, lint **0 errors / 16 warnings**, debug APK
-собран. TV/ADB/эмулятор не использовались.
-
-R-046 ниже сохранён как история диагностики и проверки прежней strict policy, но больше
-не описывает текущий build contract.
-
 ## Исправление clean-clone Gradle import — 2026-11-30 / R-046
 
 Rollback point: `977f90c3820a7663642f6f572d9184b2f6ae0e1b` (published application

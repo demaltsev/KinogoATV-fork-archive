@@ -144,8 +144,8 @@ S1E1 «Галактики» после reboot, владелец подтверд
 - Разделить `KinogoAppRoot` на state holders/use cases без одномоментной миграции всех flow.
 - Поддерживать clean-clone Android CI зелёным на каждом production
   merge; первый подтверждённый run получен для `367bcf2`.
-- Перед публикацией или подключением других разработчиков пересмотреть отменённые D-043
-  dependency verification metadata и checksum Gradle distribution.
+- Поддерживать dependency verification metadata и SHA-256 Gradle distribution при каждом
+  обновлении toolchain/dependencies; C-012 добавил исходный verified snapshot.
 - Расширить Compose D-pad tests критических focus graphs.
 
 ### Выпуск
