@@ -1,6 +1,28 @@
 # Текущее состояние проекта
 
-Последнее обновление: **12 октября 2026 года**.
+Последнее обновление: **30 ноября 2026 года**.
+
+## Исправление clean-clone Gradle import — 2026-11-30 / R-046
+
+Rollback point: `977f90c3820a7663642f6f572d9184b2f6ae0e1b` (published application
+`0.6.3/code23`; affected для fresh Android Studio import). На macOS 15.6.1 arm64 в Android
+Studio 2026.1.3 Patch 1 sync останавливался fail-closed: сначала 107 IDE source-артефактов,
+затем ещё Guava sources не имели checksum в strict dependency verification metadata.
+Терминальный canonical дополнительно обнаружил отсутствующий platform-specific
+`aapt2-9.3.0-15703166-osx.jar`. Wrapper был записан в Git с mode `100644`; CI скрывал это
+локальным `chmod`.
+
+Metadata адресно дополнена SHA-256 для 275 exact Android Studio sources, 15 Javadoc
+archives и macOS AAPT2; wildcard trust и lenient/off verification не
+используются. Gradle source ZIP и AAPT2 сверены повторной загрузкой с официальных Gradle /
+Google Maven endpoints. `gradlew` имеет mode `100755`, а CI запускает его напрямую и потому
+защищает mode. Все 291/291 artifact names/checksums из cascade IDE reports совпадают с
+metadata; UI-triggered Android Studio Sync — **SUCCESS за 2 с 234 мс**. Canonical
+`testDebugUnitTest lintDebug assembleDebug` — **SUCCESS за 6 мин 24 с**: **92 suites / 491
+test**, 0 failures/errors/skips; lint **0 errors**, debug APK собран. Владелец разрешил
+Codex Automation/System Events и Accessibility, поэтому финальный Sync выполнен через
+реальное меню Studio. Application/runtime/version/APK release contract не менялись,
+TV/ADB/эмулятор не использовались.
 
 ## Текущий опубликованный C-015 / 0.6.3 code 23 — метаданные общих карточек
 

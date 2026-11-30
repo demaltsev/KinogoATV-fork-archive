@@ -33,7 +33,6 @@ jobs:
 
       - name: Verify source and debug build
         run: |
-          chmod +x gradlew
           ./gradlew testDebugUnitTest lintDebug assembleDebug \
             --no-daemon --max-workers=1 \
             -Pkotlin.compiler.execution.strategy=in-process

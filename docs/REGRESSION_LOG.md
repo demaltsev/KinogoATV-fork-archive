@@ -1,6 +1,6 @@
 # Реестр регрессий и точек отката
 
-Последнее обновление: **12 октября 2026 года**.
+Последнее обновление: **30 ноября 2026 года**.
 
 Назначение этого файла — служить долговременной памятью разработки. Запись не удаляется после
 исправления: статус меняется на `Resolved`, добавляются fix/guard и verified baseline.
@@ -1372,6 +1372,38 @@ C-002 нельзя переименовывать в B-002 и помечать b
   hardware rendering не заявляется.
 - Rollback point: `b9f62f0` / published `v0.6.2/code22` (affected для этой регрессии).
 - Связанные файлы: `KinogoSessionHttpClient.kt`, `KinogoLibraryApi.kt`, `SERVICE_INTEGRATION.md`.
+
+### R-046 — Fresh clone не импортировался в Android Studio на macOS
+
+- Статус: Resolved in working tree; Android Studio Sync PASS.
+- Обнаружено: 30 ноября 2026 года при открытии свежего clone владельцем.
+- Affected version/commit: `977f90c3820a7663642f6f572d9184b2f6ae0e1b`, published
+  application остаётся `0.6.3/code23`.
+- Last-known-good version/commit/tag: отсутствовал для clean-clone Android Studio import со
+  strict verification; обычные Windows/local и Linux CI build paths были зелёными.
+- First-bad version/commit: C-012 при добавлении dependency verification; exact commit для
+  IDE sources не выделялся, потому что прежние canonical/CI не запрашивали их.
+- Устройство/Android/source: macOS 15.6.1 arm64, Android Studio 2026.1.3 Patch 1,
+  Gradle 9.5.0 / AGP 9.3.0; Android runtime не запускался.
+- Воспроизведение: Studio sync — `detachedConfiguration2`, сначала 107 missing source
+  checksums, затем пять; терминальный canonical — missing
+  `aapt2-9.3.0-15703166-osx.jar`. `./gradlew` отдельно получал `permission denied`.
+- Причина: verification metadata покрывала build artifacts, Windows и Linux AAPT2, но не
+  IDE source resolution и macOS AAPT2. Wrapper был tracked как `100644`, а Linux CI
+  выполнял `chmod +x` и не защищал repository mode.
+- Исправление: точные SHA-256 275 source и 15 Javadoc artifacts, включая official Gradle
+  source ZIP, плюс macOS AAPT2; wrapper mode `100755`; CI-side `chmod` удалён.
+  Verification не ослаблена.
+- Protective test: 291/291 IDE report artifact names/checksums; XML parse; direct official
+  Gradle/Google Maven digest comparison; реальный Studio Sync PASS за 2 с 234 мс;
+  canonical 92 suites / 491 tests, lint 0 errors, assembleDebug PASS.
+- Runtime verification: Android runtime не требуется для build portability; владелец
+  разрешил Codex macOS Automation/System Events и Accessibility, после чего menu-triggered
+  Sync завершился успешно.
+- Rollback point: `977f90c3820a7663642f6f572d9184b2f6ae0e1b` (affected; возвращаться к нему для
+  clean-clone разработки нельзя).
+- Связанные файлы: `gradle/verification-metadata.xml`, `gradlew`,
+  `.github/workflows/android.yml`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`.
 
 ## Шаблон новой записи
 

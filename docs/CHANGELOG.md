@@ -9,7 +9,15 @@
 
 ## [Unreleased]
 
-Нет новых изменений после опубликованного `0.6.3/code23`.
+- Исправлен импорт свежего clone в Android Studio на macOS (R-046): strict dependency
+  verification теперь содержит точные SHA-256 для 275 IDE source-артефактов, 15 Javadoc
+  archives и platform-specific macOS AAPT2. Проверка зависимостей не отключалась и не
+  переводилась в lenient mode; реальный Android Studio Sync завершился успешно.
+- `gradlew` снова хранится executable в Git. Linux CI больше не маскирует потерю file mode
+  локальным `chmod`, поэтому повторная регрессия остановит clean-clone build.
+- Локальный canonical `testDebugUnitTest lintDebug assembleDebug` прошёл: 92 suites / 491
+  test, 0 failures/errors/skips, lint 0 errors, debug APK собран. Приложение, версия и
+  пользовательские данные не менялись; TV/ADB не использовались.
 
 ## [0.6.3] — 2026-10-12
 

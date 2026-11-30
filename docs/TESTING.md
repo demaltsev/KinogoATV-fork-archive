@@ -1,6 +1,28 @@
 # Стратегия тестирования
 
-Последнее обновление: **12 октября 2026 года**.
+Последнее обновление: **30 ноября 2026 года**.
+
+## Android Studio clean-clone import — R-046
+
+На macOS 15.6.1 arm64 / Android Studio 2026.1.3 Patch 1 fresh clone остановился на strict
+dependency verification: IDE `detachedConfiguration2` запросила sources, которых не было в
+metadata. Первый report содержал 107 artifacts; следующие sync последовательно открыли
+buildscript, AndroidTest compile/runtime и UnitTest compile/runtime documentation layers.
+Итоговые 275 source archives, включая обе формы Kotlin `*-sources.jar` /
+`*-gradle813-sources.jar`, и 15 Javadoc archives проверены exact name/SHA против
+`gradle/verification-metadata.xml`. Wildcard trust и lenient mode не использовались.
+Gradle 9.5.0 source ZIP повторно сверён с official distribution endpoint.
+
+Первый canonical затем fail-closed обнаружил отсутствующий macOS AAPT2. Exact cache artifact
+и повторная загрузка из Google Maven дали одинаковый SHA-256; metadata дополнена рядом с
+существующими Linux/Windows entries. Повторный
+`testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=1
+-Pkotlin.compiler.execution.strategy=in-process` — **SUCCESS за 6 мин 24 с**: **92 suites /
+491 test**, 0 failures/errors/skips; lint **0 errors**, debug APK собран. Wrapper запускался
+как `./gradlew` с tracked mode `100755`; CI-side `chmod` удалён. Реальный TV, ADB,
+instrumentation и emulator не использовались. После разрешения владельцем macOS
+Automation/System Events и Accessibility реальный menu-triggered Android Studio Sync прошёл
+за **2 с 234 мс**; все 291/291 artifacts из cascade verification reports покрыты metadata.
 
 ## C-014 updater без манифестов — текущий контракт
 

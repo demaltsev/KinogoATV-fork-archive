@@ -1,6 +1,6 @@
 # Локальная разработка
 
-Последнее обновление: **6 сентября 2026 года**.
+Последнее обновление: **30 ноября 2026 года**.
 
 ## Требования
 
@@ -125,8 +125,12 @@ Gradle wrapper закреплён официальной SHA-256 суммой di
 `gradle/verification-metadata.xml`. Обновлять metadata разрешено только адресно после review
 версий и источников; обычная canonical-команда обязана проходить без
 `--write-verification-metadata`. Metadata должна включать platform-specific AGP tools для
-Windows и Linux: C-012 PR CI fail-closed обнаружил отсутствующий Linux AAPT2 checksum;
-официальный artifact из Google Maven добавлен адресно и подтверждён следующими clean-clone runs.
+Windows, Linux и macOS: C-012 PR CI fail-closed обнаружил отсутствующий Linux AAPT2
+checksum, а R-046 — macOS artifact и Android Studio source archives. IDE sources также
+и Javadoc archives проверяются точными checksum; wildcard trust для documentation
+artifacts не используется.
+`gradlew` хранится executable (`100755`). Linux CI намеренно не выполняет `chmod`, чтобы
+потеря file mode ломала clean-clone проверку, а не пользовательский импорт.
 
 `.github/workflows/android.yml` на push в `main` и pull request выполняет clean-clone subset
 `testDebugUnitTest lintDebug assembleDebug` с JDK 17 / SDK 37. Official Actions закреплены
