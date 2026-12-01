@@ -303,18 +303,6 @@ object KinogoFixtures {
                 SettingUiModel("captions", "Субтитры", "Использовать системный стиль Android TV", "Системные"),
             ),
         ),
-        SettingSectionUiModel(
-            id = "updates",
-            title = "Обновления",
-            items = listOf(
-                SettingUiModel(
-                    "auto_check_updates",
-                    "Проверять обновления автоматически",
-                    "Проверять новую версию при запуске приложения",
-                    "Вкл.",
-                ),
-            ),
-        ),
     )
 
     val mirrorState = MirrorUiState(

@@ -28,7 +28,6 @@ class TvPreferencesStoreTest {
         firstProcess.set(TvSettingIds.AUTO_NEXT_EPISODE, "false")
         firstProcess.set(TvSettingIds.HIGH_CONTRAST, "true")
         firstProcess.set(TvSettingIds.REDUCE_MOTION, "true")
-        firstProcess.set(TvSettingIds.AUTO_CHECK_UPDATES, "false")
 
         // Recreating the repository models Activity/process recreation: there is no Compose
         // state involved, and values are decoded only from the shared DataStore snapshot.
@@ -41,7 +40,6 @@ class TvPreferencesStoreTest {
         assertFalse(afterRestart.autoNextEpisode)
         assertEquals(true, afterRestart.highContrast)
         assertEquals(true, afterRestart.reduceMotion)
-        assertFalse(afterRestart.autoCheckUpdates)
     }
 
     private class InMemoryPreferencesDataStore : DataStore<Preferences> {

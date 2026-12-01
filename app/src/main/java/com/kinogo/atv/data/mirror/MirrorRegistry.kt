@@ -14,6 +14,7 @@ class MirrorRegistry(
     private val nowEpochMs: () -> Long = System::currentTimeMillis,
 ) {
     private val entries = linkedMapOf<String, MirrorEntry>()
+    private val removedOrigins = linkedSetOf<String>()
 
     init {
         require(healthTtlMs > 0)
@@ -43,6 +44,7 @@ class MirrorRegistry(
     @Synchronized
     fun addManual(rawOrigin: String): MirrorEntry {
         val origin = MirrorUrlNormalizer.normalize(rawOrigin)
+        removedOrigins.remove(origin)
         val existing = entries[origin]
         if (existing != null) return existing
 
@@ -67,6 +69,7 @@ class MirrorRegistry(
         rawOrigins.forEach { rawOrigin ->
             try {
                 val origin = MirrorUrlNormalizer.normalize(rawOrigin)
+                if (origin in removedOrigins) return@forEach
                 val entry =
                     entries[origin]
                         ?: MirrorEntry(
@@ -83,6 +86,14 @@ class MirrorRegistry(
         }
 
         return DiscoveryUpdateResult(accepted.values.toList(), rejected)
+    }
+
+    /** Keeps an explicitly removed origin out of later discovery until the user adds it again. */
+    @Synchronized
+    fun remove(rawOrigin: String): MirrorEntry? {
+        val origin = MirrorUrlNormalizer.normalize(rawOrigin)
+        removedOrigins += origin
+        return entries.remove(origin)
     }
 
     @Synchronized

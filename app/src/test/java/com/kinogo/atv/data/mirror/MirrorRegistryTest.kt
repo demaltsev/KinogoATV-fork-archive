@@ -158,6 +158,19 @@ class MirrorRegistryTest {
         assertNull(registry.selectBest())
     }
 
+    @Test
+    fun `removed origin stays absent from discovery until manually restored`() {
+        val registry = registry()
+
+        assertEquals("https://kinogo.parts", registry.remove("kinogo.parts")?.origin)
+        registry.updateDiscoveryCandidates(listOf("kinogo.parts"))
+        assertNull(registry.get("kinogo.parts"))
+
+        val restored = registry.addManual("kinogo.parts")
+        assertEquals(MirrorSource.MANUAL, restored.source)
+        assertEquals(MirrorTrustState.QUARANTINED, restored.trustState)
+    }
+
     private fun registry(): MirrorRegistry = MirrorRegistry(nowEpochMs = { NOW })
 
     private fun healthy(checkedAt: Long, latencyMs: Long): MirrorHealthResult =

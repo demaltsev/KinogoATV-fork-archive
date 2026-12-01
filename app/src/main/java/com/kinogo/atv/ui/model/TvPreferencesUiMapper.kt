@@ -38,7 +38,6 @@ internal fun TvPreferences.labelFor(settingId: String): String? = when (settingI
         SubtitlePreference.ENABLED -> "Вкл."
         SubtitlePreference.DISABLED -> "Выкл."
     }
-    TvSettingIds.AUTO_CHECK_UPDATES -> autoCheckUpdates.enabledLabel()
     else -> null
 }
 
@@ -50,7 +49,6 @@ internal fun TvPreferences.optionIdFor(settingId: String): String? = when (setti
     TvSettingIds.HIGH_CONTRAST -> highContrast.toString()
     TvSettingIds.REDUCE_MOTION -> reduceMotion.toString()
     TvSettingIds.SUBTITLES -> subtitles.storageValue
-    TvSettingIds.AUTO_CHECK_UPDATES -> autoCheckUpdates.toString()
     else -> null
 }
 
@@ -58,7 +56,6 @@ private fun controlFor(settingId: String): SettingControlUi = when (settingId) {
     TvSettingIds.AUTO_NEXT_EPISODE,
     TvSettingIds.HIGH_CONTRAST,
     TvSettingIds.REDUCE_MOTION,
-    TvSettingIds.AUTO_CHECK_UPDATES,
     -> SettingControlUi.SWITCH
     TvSettingIds.QUALITY,
     TvSettingIds.SEEK_STEP,
@@ -90,7 +87,6 @@ private fun optionsFor(settingId: String): List<SettingOptionUiModel> = when (se
     TvSettingIds.AUTO_NEXT_EPISODE,
     TvSettingIds.HIGH_CONTRAST,
     TvSettingIds.REDUCE_MOTION,
-    TvSettingIds.AUTO_CHECK_UPDATES,
     -> listOf(
         SettingOptionUiModel("false", "Выкл."),
         SettingOptionUiModel("true", "Вкл."),

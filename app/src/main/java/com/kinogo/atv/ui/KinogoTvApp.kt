@@ -39,8 +39,6 @@ import com.kinogo.atv.ui.components.KinogoNavigationRail
 import com.kinogo.atv.ui.components.TvActionButton
 import com.kinogo.atv.ui.model.KinogoFixtures
 import com.kinogo.atv.ui.model.BookmarkUiModel
-import com.kinogo.atv.ui.model.AppUpdateUiModel
-import com.kinogo.atv.ui.model.AppUpdateUiPhase
 import com.kinogo.atv.ui.model.HistoryUiModel
 import com.kinogo.atv.ui.model.MirrorUiState
 import com.kinogo.atv.ui.model.PlaybackSelectionUiModel
@@ -107,7 +105,6 @@ fun KinogoTvApp(
     initialDestination: TvDestination = TvDestination.Home,
     initialDetailsId: String? = null,
     homeCatalog: List<PosterUiModel> = KinogoFixtures.catalog,
-    homeNewCatalog: List<PosterUiModel> = KinogoFixtures.catalog,
     history: List<HistoryUiModel> = KinogoFixtures.history,
     mirrorState: MirrorUiState = KinogoFixtures.mirrorState,
     catalog: List<com.kinogo.atv.ui.model.PosterUiModel> = KinogoFixtures.catalog,
@@ -124,11 +121,8 @@ fun KinogoTvApp(
     catalogCategory: CatalogCategory = CatalogCategory.NEW_RELEASES,
     catalogFilters: CatalogBrowseFilters = CatalogBrowseFilters(),
     homeHasMore: Boolean = false,
-    homeNewHasMore: Boolean = false,
     homeLoading: Boolean = false,
-    homeNewLoading: Boolean = false,
     homeError: String? = null,
-    homeNewError: String? = null,
     homeControls: CatalogControls = CatalogControls(),
     homeFilters: CatalogBrowseFilters = CatalogBrowseFilters(),
     catalogStatusLabel: String? = null,
@@ -152,8 +146,6 @@ fun KinogoTvApp(
     onCatalogRetry: () -> Unit = {},
     onHomeRetry: () -> Unit = {},
     onHomeLoadMore: () -> Unit = {},
-    onHomeNewLoadMore: () -> Unit = {},
-    onHomeNewRetry: () -> Unit = {},
     onHomeFiltersChanged: (CatalogBrowseFilters) -> Unit = {},
     onDestinationChanged: (TvDestination) -> Unit = {},
     onDetailsRequested: (String) -> Unit = {},
@@ -175,6 +167,7 @@ fun KinogoTvApp(
     onManualMirrorSubmitted: (String) -> Unit = {},
     onMirrorSelected: (String) -> Unit = {},
     onMirrorRetry: (String) -> Unit = {},
+    onMirrorRemove: (String) -> Unit = {},
     onHistoryDelete: (String) -> Unit = {},
     onHistoryClear: () -> Unit = {},
     accountState: AccountConnectionState = AccountConnectionState(),
@@ -191,10 +184,6 @@ fun KinogoTvApp(
     onRegistrationAcceptRules: () -> Unit = {},
     onRegistrationRefreshCaptcha: () -> Unit = {},
     onRegistrationSubmit: (RegistrationSubmissionUiInput) -> Unit = {},
-    appUpdate: AppUpdateUiModel = AppUpdateUiModel(currentVersion = "—"),
-    onUpdateAction: () -> Unit = {},
-    showAppUpdatePrompt: Boolean = false,
-    onUpdatePromptDismiss: () -> Unit = {},
     appVersionName: String = "—",
     onDonateOpen: () -> Unit = {},
     onRepositoryOpen: () -> Unit = {},
@@ -218,8 +207,8 @@ fun KinogoTvApp(
     LaunchedEffect(destination) {
         onDestinationChanged(destination)
     }
-    val allCatalogPosters = remember(homeCatalog, homeNewCatalog, catalog) {
-        (homeCatalog + homeNewCatalog + catalog).distinctBy(PosterUiModel::id)
+    val allCatalogPosters = remember(homeCatalog, catalog) {
+        (homeCatalog + catalog).distinctBy(PosterUiModel::id)
     }
     val selectedDetails = selectedDetailsId?.let { id ->
         detailsById[id]
@@ -296,21 +285,15 @@ fun KinogoTvApp(
                         when (destination) {
                             TvDestination.Home -> HomeScreen(
                                 items = homeCatalog,
-                                newItems = homeNewCatalog,
                                 controls = homeControls,
                                 filters = homeFilters,
                                 hasMore = homeHasMore,
-                                newHasMore = homeNewHasMore,
                                 onLoadMore = onHomeLoadMore,
-                                onNewLoadMore = onHomeNewLoadMore,
                                 onFiltersChanged = onHomeFiltersChanged,
                                 onOpenDetails = ::openDetails,
                                 isLoading = homeLoading,
-                                newIsLoading = homeNewLoading,
                                 errorMessage = homeError,
-                                newErrorMessage = homeNewError,
                                 onRetry = onHomeRetry,
-                                onNewRetry = onHomeNewRetry,
                                 requestInitialFocus = !suppressInitialContentFocus,
                                 lastFocusedItemId = homeFocusedItemId,
                                 onFocusedItemChanged = onHomeFocusedItemChanged,
@@ -393,6 +376,7 @@ fun KinogoTvApp(
                                 onManualMirrorSubmitted = onManualMirrorSubmitted,
                                 onMirrorSelected = onMirrorSelected,
                                 onMirrorRetry = onMirrorRetry,
+                                onMirrorRemove = onMirrorRemove,
                                 accountState = accountState,
                                 pendingSyncCount = pendingSyncCount,
                                 syncMessage = syncMessage,
@@ -407,9 +391,6 @@ fun KinogoTvApp(
                                 onRegistrationAcceptRules = onRegistrationAcceptRules,
                                 onRegistrationRefreshCaptcha = onRegistrationRefreshCaptcha,
                                 onRegistrationSubmit = onRegistrationSubmit,
-                                appUpdate = appUpdate,
-                                onUpdateAction = onUpdateAction,
-                                onAboutOpen = { showAboutDialog = true },
                                 onSettingSelected = onSettingSelected,
                                 reduceMotion = reduceMotion,
                                 requestInitialFocus = !suppressInitialContentFocus,
@@ -432,90 +413,6 @@ fun KinogoTvApp(
                     onRepository = onRepositoryOpen,
                     onDismiss = { showAboutDialog = false },
                 )
-            }
-            if (showAppUpdatePrompt) {
-                AppUpdatePromptDialog(
-                    update = appUpdate,
-                    onAction = onUpdateAction,
-                    onDismiss = onUpdatePromptDismiss,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AppUpdatePromptDialog(
-    update: AppUpdateUiModel,
-    onAction: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val laterFocus = remember { FocusRequester() }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        BackHandler(onBack = onDismiss)
-        LaunchedEffect(Unit) { laterFocus.requestFocus() }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.76f))
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                modifier = Modifier.width(600.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF141414),
-                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                shadowElevation = 28.dp,
-            ) {
-                Column(
-                    modifier = Modifier.padding(28.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Text(
-                        text = "Доступно обновление приложения",
-                        color = Color.White,
-                        fontSize = 25.sp,
-                        fontWeight = FontWeight.Black,
-                    )
-                    update.availableVersion?.let { availableVersion ->
-                        Text(
-                            text = "Версия ${update.currentVersion} → $availableVersion",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    Text(
-                        text = update.status,
-                        color = Color(0xFFD0DEE4),
-                        fontSize = 15.sp,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TvActionButton(
-                            text = "Позже",
-                            onClick = onDismiss,
-                            modifier = Modifier.focusRequester(laterFocus),
-                            primary = true,
-                        )
-                        val actionLabel = update.actionLabel
-                        if (actionLabel != null && update.phase != AppUpdateUiPhase.CURRENT) {
-                            Spacer(Modifier.width(12.dp))
-                            TvActionButton(
-                                text = actionLabel,
-                                onClick = onAction,
-                                enabled = update.actionEnabled,
-                            )
-                        }
-                    }
-                }
             }
         }
     }

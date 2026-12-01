@@ -158,6 +158,11 @@ class KinogoSessionManager(
         authenticateLocked(origin, credentials, true)
     }
 
+    suspend fun forgetOrigin(origin: String) = mutex.withLock {
+        sessionsByOrigin.remove(origin)
+        client.clearCookies(origin)
+    }
+
     suspend fun removeSavedAccount() = mutex.withLock {
         sessionsByOrigin.keys.toList().forEach(client::clearCookies)
         sessionsByOrigin.clear()

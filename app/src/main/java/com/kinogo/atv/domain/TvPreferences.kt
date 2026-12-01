@@ -8,7 +8,6 @@ object TvSettingIds {
     const val HIGH_CONTRAST = "contrast"
     const val REDUCE_MOTION = "motion"
     const val SUBTITLES = "captions"
-    const val AUTO_CHECK_UPDATES = "auto_check_updates"
 }
 enum class VideoQualityPreference(val storageValue: String) {
     AUTO("auto"),
@@ -54,7 +53,6 @@ data class TvPreferences(
     val highContrast: Boolean = false,
     val reduceMotion: Boolean = false,
     val subtitles: SubtitlePreference = SubtitlePreference.SYSTEM,
-    val autoCheckUpdates: Boolean = true,
 ) {
     val seekStepMs: Long get() = seekStepSeconds * 1_000L
 
@@ -89,9 +87,6 @@ data class TvPreferences(
         TvSettingIds.SUBTITLES -> SubtitlePreference.entries
             .firstOrNull { it.storageValue == optionId }
             ?.let { copy(subtitles = it) }
-            ?: this
-        TvSettingIds.AUTO_CHECK_UPDATES -> optionId.strictBooleanOrNull()
-            ?.let { copy(autoCheckUpdates = it) }
             ?: this
         else -> this
     }

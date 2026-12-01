@@ -41,6 +41,10 @@ tag/Release и public production updater на JVM/download проверены. �
 Полное evidence/hash/rollback — `PROJECT_STATE.md`/`TESTING.md`. TV/эмулятор не использовались;
 новый hardware baseline не создаётся.
 
+В текущем working tree runtime updater удалён по D-043: приложение больше не проверяет
+GitHub Releases и не загружает APK. Указанные выше проверки относятся только к истории
+опубликованного C-015.
+
 Предыдущий C-014 / **0.6.2 code 22** доставил рейтинги на
 обзорных карточках, продолжительность в Details, исходные сведения сайта о сезонах/сериях
 и их свежая проверка при открытии Истории (R-041/D-040). Updater использует только GitHub

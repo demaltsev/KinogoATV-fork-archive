@@ -71,8 +71,6 @@ import com.kinogo.atv.ui.components.TvActionButton
 import com.kinogo.atv.ui.components.TvChoiceChip
 import com.kinogo.atv.ui.components.TvSectionTitle
 import com.kinogo.atv.ui.model.KinogoFixtures
-import com.kinogo.atv.ui.model.AppUpdateUiModel
-import com.kinogo.atv.ui.model.AppUpdateUiPhase
 import com.kinogo.atv.ui.model.MirrorStatusUi
 import com.kinogo.atv.ui.model.MirrorUiModel
 import com.kinogo.atv.ui.model.MirrorUiState
@@ -91,6 +89,7 @@ fun SettingsScreen(
     onManualMirrorSubmitted: (String) -> Unit = {},
     onMirrorSelected: (String) -> Unit = {},
     onMirrorRetry: (String) -> Unit = {},
+    onMirrorRemove: (String) -> Unit = {},
     accountState: AccountConnectionState = AccountConnectionState(),
     pendingSyncCount: Int = 0,
     syncMessage: String? = null,
@@ -105,9 +104,6 @@ fun SettingsScreen(
     onRegistrationAcceptRules: () -> Unit = {},
     onRegistrationRefreshCaptcha: () -> Unit = {},
     onRegistrationSubmit: (RegistrationSubmissionUiInput) -> Unit = {},
-    appUpdate: AppUpdateUiModel = AppUpdateUiModel(currentVersion = "—"),
-    onUpdateAction: () -> Unit = {},
-    onAboutOpen: () -> Unit = {},
     onSettingSelected: (String, String) -> Unit = { _, _ -> },
     reduceMotion: Boolean = false,
     requestInitialFocus: Boolean = true,
@@ -115,6 +111,7 @@ fun SettingsScreen(
     val initialFocus = remember { FocusRequester() }
     var showManualMirrorDialog by rememberSaveable { mutableStateOf(false) }
     var mirrorDetailsId by rememberSaveable { mutableStateOf<String?>(null) }
+    var mirrorRemovalId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAccountDialog by rememberSaveable { mutableStateOf(false) }
     var showRemoveAccountDialog by rememberSaveable { mutableStateOf(false) }
     val regularSections = sections.filterNot { it.id == "sources" }
@@ -123,6 +120,7 @@ fun SettingsScreen(
         if (requestInitialFocus) initialFocus.requestFocus()
     }
     BackHandler(enabled = showManualMirrorDialog) { showManualMirrorDialog = false }
+    BackHandler(enabled = mirrorRemovalId != null) { mirrorRemovalId = null }
     BackHandler(enabled = mirrorDetailsId != null) { mirrorDetailsId = null }
     BackHandler(enabled = showAccountDialog) { showAccountDialog = false }
     BackHandler(enabled = showRemoveAccountDialog) { showRemoveAccountDialog = false }
@@ -138,12 +136,6 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 10.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                item(key = "about-application") {
-                    AboutSettingsButton(
-                        onClick = onAboutOpen,
-                        modifier = Modifier.focusRequester(initialFocus),
-                    )
-                }
                 item(key = "account-heading") {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
@@ -166,6 +158,7 @@ fun SettingsScreen(
                 item(key = "account-card") {
                     AccountCard(
                         state = accountState,
+                        initialFocus = initialFocus,
                         pendingSyncCount = pendingSyncCount,
                         syncMessage = syncMessage,
                         onLogin = { showAccountDialog = true },
@@ -223,12 +216,7 @@ fun SettingsScreen(
                         MirrorRow(
                             mirror = mirror,
                             reduceMotion = reduceMotion,
-                            onClick = {
-                                when (mirror.status.rowAction()) {
-                                    MirrorRowAction.Select -> onMirrorSelected(mirror.id)
-                                    MirrorRowAction.ShowDetails -> mirrorDetailsId = mirror.id
-                                }
-                            },
+                            onClick = { mirrorDetailsId = mirror.id },
                         )
                     }
                 }
@@ -254,21 +242,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-                item(key = "application-update-heading") {
-                    Text(
-                        text = "Обновление приложения",
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Black,
-                    )
-                }
-                item(key = "application-update-card") {
-                    AppUpdateCard(
-                        state = appUpdate,
-                        onAction = onUpdateAction,
-                    )
-                }
             }
         }
 
@@ -284,8 +257,32 @@ fun SettingsScreen(
                 MirrorDetailsDialog(
                     mirror = mirror,
                     isChecking = mirrorState.isChecking,
+                    onSelect = if (mirror.status == MirrorStatusUi.Available) {
+                        {
+                            mirrorDetailsId = null
+                            onMirrorSelected(mirror.id)
+                        }
+                    } else {
+                        null
+                    },
                     onRetry = { onMirrorRetry(mirror.id) },
+                    onDelete = {
+                        mirrorDetailsId = null
+                        mirrorRemovalId = mirror.id
+                    },
                     onDismiss = { mirrorDetailsId = null },
+                )
+            }
+        mirrorRemovalId
+            ?.let { selectedId -> mirrorState.mirrors.firstOrNull { it.id == selectedId } }
+            ?.let { mirror ->
+                RemoveMirrorDialog(
+                    mirror = mirror,
+                    onDismiss = { mirrorRemovalId = null },
+                    onConfirm = {
+                        mirrorRemovalId = null
+                        onMirrorRemove(mirror.id)
+                    },
                 )
             }
         if (showAccountDialog) {
@@ -321,65 +318,9 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun AboutSettingsButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (focused) 1.018f else 1f,
-        label = "about-settings-focus-scale",
-    )
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .onFocusChanged { focused = it.isFocused }
-            .testTag("settings-about"),
-        shape = RoundedCornerShape(10.dp),
-        color = if (focused) SettingsFocusColor else Color(0xFF181818),
-        border = BorderStroke(
-            if (focused) 3.dp else 1.dp,
-            if (focused) Color.White else Color(0xFF5A7A85),
-        ),
-        shadowElevation = if (focused) 12.dp else 0.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(13.dp),
-        ) {
-            Text(
-                text = "i",
-                color = if (focused) Color.White else MaterialTheme.colorScheme.primary,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Black,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    text = "О программе",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Black,
-                )
-                Text(
-                    text = "Версия, информация о проекте и поддержка автора",
-                    color = if (focused) Color(0xFFE6D5D6) else Color(0xFFB3B3B3),
-                    fontSize = 11.sp,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun AccountCard(
     state: AccountConnectionState,
+    initialFocus: FocusRequester,
     pendingSyncCount: Int,
     syncMessage: String?,
     onLogin: () -> Unit,
@@ -485,6 +426,7 @@ private fun AccountCard(
                 TvActionButton(
                     text = if (state.credentialsSaved) "Сменить данные" else "Войти",
                     onClick = { if (!connecting) onLogin() },
+                    modifier = Modifier.focusRequester(initialFocus).testTag("settings-account-primary"),
                     primary = !state.credentialsSaved,
                     leadingMark = if (state.credentialsSaved) "✎" else "→",
                 )
@@ -520,94 +462,6 @@ private fun AccountCard(
             }
         }
     }
-}
-
-@Composable
-private fun AppUpdateCard(
-    state: AppUpdateUiModel,
-    onAction: () -> Unit,
-) {
-    val action = state.stableActionPresentation()
-    val statusColor = when (state.phase) {
-        AppUpdateUiPhase.AVAILABLE,
-        AppUpdateUiPhase.READY_TO_INSTALL,
-        -> MaterialTheme.colorScheme.primary
-        AppUpdateUiPhase.ERROR -> Color(0xFFFF8A80)
-        AppUpdateUiPhase.CURRENT -> Color(0xFF74E0A3)
-        else -> Color(0xFFBDD0D7)
-    }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF181818),
-        border = BorderStroke(1.dp, Color(0xFF4A4A4A)),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = "Версия ${state.currentVersion}",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = state.status,
-                    color = statusColor,
-                    fontSize = 12.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            TvActionButton(
-                text = action.label,
-                onClick = { if (action.actionable) onAction() },
-                modifier = Modifier.testTag("settings-update-action"),
-                primary = action.primary,
-                leadingMark = action.leadingMark,
-            )
-        }
-    }
-}
-
-internal data class AppUpdateActionPresentation(
-    val label: String,
-    val leadingMark: String,
-    val primary: Boolean,
-    val actionable: Boolean,
-)
-
-/** A running update operation keeps one focusable node instead of removing the focused button. */
-internal fun AppUpdateUiModel.stableActionPresentation(): AppUpdateActionPresentation = when (phase) {
-    AppUpdateUiPhase.CHECKING -> AppUpdateActionPresentation(
-        label = "Проверяем…",
-        leadingMark = "…",
-        primary = false,
-        actionable = false,
-    )
-    AppUpdateUiPhase.DOWNLOADING -> AppUpdateActionPresentation(
-        label = "Загружаем…",
-        leadingMark = "…",
-        primary = false,
-        actionable = false,
-    )
-    else -> AppUpdateActionPresentation(
-        label = actionLabel ?: "Проверить",
-        leadingMark = when (phase) {
-            AppUpdateUiPhase.AVAILABLE -> "↓"
-            AppUpdateUiPhase.READY_TO_INSTALL -> "✓"
-            else -> "↻"
-        },
-        primary = phase == AppUpdateUiPhase.AVAILABLE ||
-            phase == AppUpdateUiPhase.READY_TO_INSTALL,
-        actionable = actionEnabled,
-    )
 }
 
 @Composable
@@ -714,7 +568,9 @@ private fun MirrorRow(
 private fun MirrorDetailsDialog(
     mirror: MirrorUiModel,
     isChecking: Boolean,
+    onSelect: (() -> Unit)?,
     onRetry: () -> Unit,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val retryFocus = remember { FocusRequester() }
@@ -789,18 +645,95 @@ private fun MirrorDetailsDialog(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        onSelect?.let {
+                            TvActionButton(
+                                text = "Выбрать",
+                                onClick = it,
+                                primary = true,
+                                leadingMark = "✓",
+                            )
+                            Spacer(Modifier.width(12.dp))
+                        }
                         TvActionButton(
                             text = if (isChecking) "Проверяем…" else "Проверить снова",
                             onClick = { if (!isChecking) onRetry() },
                             modifier = Modifier.focusRequester(retryFocus),
-                            primary = true,
+                            primary = onSelect == null,
                             leadingMark = if (isChecking) "…" else "↻",
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        TvActionButton(
+                            text = "Удалить",
+                            onClick = { if (!isChecking) onDelete() },
+                            leadingMark = "×",
+                            enabled = !isChecking,
                         )
                         Spacer(Modifier.width(12.dp))
                         TvActionButton(
                             text = "Закрыть",
                             onClick = onDismiss,
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoveMirrorDialog(
+    mirror: MirrorUiModel,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val cancelFocus = remember { FocusRequester() }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        BackHandler(onBack = onDismiss)
+        LaunchedEffect(Unit) { cancelFocus.requestFocus() }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.72f))
+                .padding(horizontal = 48.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                modifier = Modifier.width(580.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF141414),
+                border = BorderStroke(2.dp, Color(0xFF5B3C44)),
+                shadowElevation = 28.dp,
+            ) {
+                Column(
+                    modifier = Modifier.padding(26.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Text("Удалить источник?", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        text = if (mirror.status == MirrorStatusUi.Active) {
+                            "${mirror.url} будет удалён. Приложение выберет другое проверенное зеркало, если оно доступно."
+                        } else {
+                            "${mirror.url} будет удалён из списка источников."
+                        },
+                        color = Color(0xFFADB9C9),
+                        fontSize = 13.sp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TvActionButton(
+                            text = "Отмена",
+                            onClick = onDismiss,
+                            modifier = Modifier.focusRequester(cancelFocus),
+                            primary = true,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        TvActionButton(text = "Удалить", onClick = onConfirm, leadingMark = "×")
                     }
                 }
             }
@@ -921,10 +854,10 @@ private fun SettingRow(
                     onCheckedChange = null,
                     enabled = item.enabled,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
+                        checkedThumbColor = if (focused) SettingsFocusColor else Color.White,
                         checkedTrackColor = if (focused) Color.White else MaterialTheme.colorScheme.primary,
                         uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = if (focused) Color.White.copy(alpha = 0.48f) else Color(0xFF526E7A),
+                        uncheckedTrackColor = if (focused) Color(0xFF4A4A4A) else Color(0xFF526E7A),
                         uncheckedBorderColor = if (focused) Color.White else Color(0xFF6A6A6A),
                     ),
                 )

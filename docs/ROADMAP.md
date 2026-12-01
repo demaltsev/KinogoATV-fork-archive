@@ -21,11 +21,12 @@ Roadmap задаёт направление, а не обещание даты. 
 
 Завершено в исходниках 7 октября: рейтинги на обзорных карточках, длительность в Details,
 сведения о сезонах/сериях из Kinogo и их свежая проверка при открытии Истории без изменения
-checkpoint. Выпуск C-014 включает GitHub-only updater без expiry (D-041);
+checkpoint. Исторический C-014 включал GitHub-only updater без expiry (D-041); текущий
+working tree удаляет runtime updater целиком по D-043.
 latest regular Release опубликован, PR/main CI и public API/updater JVM/download
 проверены (`PROJECT_STATE.md`/`TESTING.md`). TV/эмулятор
 для этой задачи не использовались по прямому указанию владельца. Это не закрывает прежние
-playback/updater пункты ниже.
+playback-пункты ниже.
 
 C-013 / `0.6.1` code 21 исправляет общий класс исчезновения временной отметки, а не только
 частный пример возле конца серии. Обычный lifecycle/close checkpoint с нулевой позицией
@@ -44,7 +45,7 @@ fail-closed удаление fixture video, cancellable HTTP и обновлён
 Canonical, строгая dependency verification, exact post-commit release rebuild, PR/main CI,
 tag/Release, signed manifest, Pages и public exact-byte transports зелёные. На KIVI прошли
 обновление поверх `0.5.5`, cold launch, каталог и базовый D-pad smoke. Расширенная playback,
-media-key, source-refresh и in-app updater матрица остаётся приоритетом P0.
+media-key и source-refresh матрица остаётся приоритетом P0.
 
 ### P0 — runtime-приёмка владельцем
 
@@ -61,11 +62,8 @@ S1E1 «Галактики» после reboot, владелец подтверд
   должна сработать ровно одна fresh recovery без retry loop. Точная позиция сохраняется,
   только если fresh normalization оставила тот же фильм/сезон/эпизод. Если попытка не
   помогла, явный retry идёт только через Back → Details → «Смотреть».
-- Владелец проверяет GitHub latest-version check, APK checks и передачу Package Installer
-  с обязательным OS confirmation. Недоступный GitHub должен давать ошибку/повтор, а не
-  ложное «обновлений нет». Signed-manifest outage matrix отменена решением D-041.
 - Владелец проверяет обычный/долгий `OK` в Истории, что диалог остаётся открыт
-  после отпускания `OK`, а также фокус «Проверить обновление» во время запроса.
+  после отпускания `OK`.
 - Агент не подключается к TV по ADB, не устанавливает APK и не запускает новый hardware smoke
   без явного разрешения владельца на конкретный узкий сценарий; разрешение на release smoke
   6 сентября не распространяется автоматически на будущие тесты.
@@ -76,7 +74,7 @@ S1E1 «Галактики» после reboot, владелец подтверд
 - Доказать actual Web fallback resume в тот же playlist item/position; исторически
   подтверждены только fullscreen launch и Back → Details → History. Не считать это
   cross-device/native sync.
-- Проверить About card/rail logo, cold focus без focus steal, category/filter/search flows,
+- Проверить rail cinema mark, cold focus без focus steal, category/filter/search flows,
   длинную Home/Catalog/Search pagination и live combinations подборки/года/страны.
 - Проверить registration form/CAPTCHA refresh/rejection и live submit; rules
   default-decline/explicit-accept уже подтвержден instrumentation.
@@ -172,13 +170,12 @@ evidence указан в `PROJECT_STATE.md`.
 - Детерминированный TV branding с безтекстовым красно-чёрным cinema mark для rail,
   TV banner, legacy и adaptive launcher assets.
 - Edge-to-edge black/red каркас, 64 dp icon-only rail и общая poster card.
-- Главная без hero и дублирующей истории: горизонтальные `Топ за 3 дня` / `Новинки` и
-  общее xSort-управление.
+- Главная без hero и дублирующей истории: единая шестиколоночная grid и xSort-управление.
 - Объединённый category dropdown фильмов/сериалов; каталог по умолчанию открывает `Новинки`.
 - Серверные xSort dropdown сортировки/подборки/года/страны и отдельная кнопка направления;
   все семь видов сортировки и rating ASC/DESC проверены на Главной и в Каталоге.
 - Сессионное xSort-состояние сериализовано и восстанавливается при переключении лент.
-- Независимые Home Top/Home New/Catalog/Search feed states, стабильные D-pad row/grid и
+- Независимые Home/Catalog/Search feed states, стабильная D-pad grid и
   динамическая подгрузка следующих страниц.
 - Общая сетка начинает preload при остатке менее двух загруженных строк; Главная при старте
   набирает минимум 18 уникальных карточек. Невидимый Catalog warmup удалён, прямой переход

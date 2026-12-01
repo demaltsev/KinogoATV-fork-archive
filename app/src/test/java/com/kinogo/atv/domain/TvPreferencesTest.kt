@@ -14,14 +14,12 @@ class TvPreferencesTest {
             .withSetting(TvSettingIds.PLAYBACK_BUFFER, "20")
             .withSetting(TvSettingIds.SUBTITLES, "disabled")
             .withSetting(TvSettingIds.AUTO_NEXT_EPISODE, "false")
-            .withSetting(TvSettingIds.AUTO_CHECK_UPDATES, "false")
 
         assertEquals(VideoQualityPreference.FULL_HD, selected.defaultQuality)
         assertEquals(30, selected.seekStepSeconds)
         assertEquals(20, selected.playbackBufferSeconds)
         assertEquals(SubtitlePreference.DISABLED, selected.subtitles)
         assertFalse(selected.autoNextEpisode)
-        assertFalse(selected.autoCheckUpdates)
         assertEquals(selected, selected.withSetting(TvSettingIds.SEEK_STEP, "invalid"))
     }
 

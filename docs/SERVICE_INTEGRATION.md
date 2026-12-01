@@ -93,6 +93,9 @@ flowchart LR
 - Refresh ограничивает количество и параллельность probes.
 - Challenge/CAPTCHA, 401/403, geo restriction или DRM не являются поводом обходить защиту или
   бесконечно перебирать домены.
+- Удаление origin в Настройках удаляет его из manual list и сохраняет normalized tombstone.
+  Discovery и safe redirects не могут вернуть такой origin; явное ручное добавление снимает
+  tombstone и снова отправляет адрес в обычный карантин/health check.
 
 В `0.5.0` discovery дополнен узким operator-controlled bootstrap manifest:
 

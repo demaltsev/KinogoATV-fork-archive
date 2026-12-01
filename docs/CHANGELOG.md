@@ -15,13 +15,20 @@
 - Иконки Истории и Настроек в rail заменены на цельные clock-history и gear vectors;
   строки Настроек при фокусе используют приглушённый красный `#7A2025` вместо яркого
   брендового `#E50914`.
+- Источники и зеркала можно удалить из details dialog. Удалённый origin не возвращается
+  через discovery до его явного ручного добавления; активная сессия и cookies origin
+  забываются.
+- Из приложения удалены ручная/автоматическая проверка обновлений, GitHub Release client,
+  загрузка/проверка APK, unknown-sources permission и update `FileProvider` (D-043).
+- Из Настроек удалён раздел `О программе`; сведения по-прежнему открываются cinema mark в
+  rail. Первый фокус Настроек переходит на действие аккаунта.
+- Исправлен focused `Switch`: thumb и track больше не сливаются в белую капсулу.
 - Интерфейс переведён на чёрно-красную TV-тему: icon-only rail в порядке Поиск / Главная /
   Каталог / Закладки / История / Настройки, красный poster focus и безтекстовый cinema mark
   во всех launcher/adaptive/banner density resources. Старые `KINOGO`, `for Android TV`,
   heart mark и `ATV` badge удалены из пользовательского branding.
-- Главная вместо одной grid показывает две horizontal lazy-ленты: `Топ за 3 дня` и
-  `Новинки`. У них отдельные feed state, paging/loading/error и scroll, общий filter state,
-  stable-ID focus restoration и прежняя сериализация server xSort transactions.
+- Главная возвращена к одной общей шестиколоночной `TvPosterGrid`; экспериментальные
+  разделы `Топ за 3 дня` и `Новинки` и их отдельные feed state удалены (R-049).
 - Пользовательская секция `Оригинальный web-плеер` и запуск provider WebView удалены из
   pre-play selector. Native source/voice/season/episode/quality matrix и внутренние provider
   adapters сохранены.
@@ -35,11 +42,11 @@
   одноразовый fresh-source recovery. Expired 401/403/404/410 и decoder errors не выдаются за
   медленный интернет и не повторяют старый URL. Terminal state остаётся в плеере и даёт
   явные действия retry, lower actual quality и возврата в карточку.
-- Добавлены unit guards порядка rail, horizontal row, неполной voice grid, throughput/
+- Добавлены unit guards порядка rail, poster grid, удаления зеркал, неполной voice grid, throughput/
   recommendation и bounded retry. Реальный TV/ADB не использовался; D-pad, actual manifest
   switching и network overlay runtime остаются pending hardware verification.
-- Canonical `testDebugUnitTest lintDebug assembleDebug` прошёл за 1 мин 22 с: 96 suites /
-  499 tests, 0 failures/errors/skips, lint 0 errors / 16 version-only advisories, debug APK
+- Canonical `testDebugUnitTest lintDebug assembleDebug` прошёл за 1 мин 11 с: 88 suites /
+  475 tests, 0 failures/errors/skips, lint 0 errors / 16 version-only advisories, debug APK
   собран; отдельный test APK с Compose D-pad regression также собран. Новый hardware
   baseline не назначался.
 - Добавлена самостоятельная памятка по восстановлению и обновлению Gradle checksums после

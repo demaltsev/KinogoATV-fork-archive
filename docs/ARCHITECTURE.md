@@ -23,7 +23,7 @@ flowchart TD
     D --> E["KinogoAppRoot: composition root"]
     E --> F["KinogoTvApp: TV navigation"]
     E --> G["Playback preparation"]
-    E --> U["Registration / update orchestration"]
+    E --> U["Registration / account orchestration"]
     G --> H["TvPlayerScreen: Media3"]
 ```
 
@@ -63,7 +63,7 @@ flowchart TD
 | UI | `ui/`, `player/ui/`, `player/web/` | Compose screens, TV focus, HUD, provider WebView |
 | Orchestration | `KinogoAppRoot.kt` | Связывает repositories, storage, session и fullscreen flows |
 | Domain | `domain/` | Host-independent модели и инварианты |
-| Data | `data/*` | HTML/JSON parsers, repositories, DataStore, DNS, mirrors, adapters, update verifier |
+| Data | `data/*` | HTML/JSON parsers, repositories, DataStore, DNS, mirrors и playback adapters |
 | Player core | `player/` | Reducer, key mapping, Media3 controller и safe data sources |
 
 Зависимости должны идти к domain-моделям, а UI не должен разбирать HTML, provider JavaScript
@@ -71,8 +71,8 @@ flowchart TD
 
 Визуальный контракт UI вынесен в [`UI_DESIGN.md`](UI_DESIGN.md). Текущая реализация
 использует фиксированный чёрный icon-only navigation rail шириной 64 dp, чёрный content
-frame, красный active color, белый focus outline, горизонтальные Home rows и общую
-шестиколоночную сетку остальных каталожных разделов. Эти параметры
+frame, красный active color, белый focus outline и общую шестиколоночную сетку
+каталожных разделов. Эти параметры
 являются частью TV focus graph, а не только декоративной темой: произвольная замена размеров
 или плавающая панель может сделать D-pad-переходы неоднозначными.
 
@@ -83,13 +83,13 @@ frame, красный active color, белый focus outline, горизонта
 ```mermaid
 flowchart LR
     A["MirrorRegistry"] --> B["active HTTPS origin"]
-    B --> C["Home Top / Home New / Catalog / Search feed state"]
+    B --> C["Home / Catalog / Search feed state"]
     C --> D["CatalogQuery + KinogoRoutes"]
     D --> E["HtmlCatalogRepository: serialized xSort"]
     E --> F["KinogoSessionHttpClient + safe HTML policy"]
     F --> G["KinogoHtmlParser"]
     G --> H["CatalogItem / CatalogControls"]
-    H --> I["Shared PosterCard: TvPosterRow / TvPosterGrid"]
+    H --> I["Shared PosterCard: TvPosterGrid"]
 ```
 
 `CatalogItem.relativePath` не содержит домен. При смене зеркала тот же объект можно запросить
@@ -131,14 +131,12 @@ Android TV HTTP/2-соединение зависало в ожидании resp
 `appliedQuery` инвалидируется после сетевого сбоя, отмены coroutine и любой незавершённой
 transaction; общий repository `Mutex` при этом сохраняется.
 
-`KinogoAppRoot` владеет четырьмя независимыми `CatalogFeedState`: Home Top, Home New,
-Catalog и Search. Home Top использует `TOP_3_DAYS`, Home New — allowlisted `NEW_RELEASES`;
-общие Home filters перезапускают обе query. Каждая лента хранит собственные query, items,
-controls, `nextPage`, loading/error,
+`KinogoAppRoot` владеет тремя независимыми `CatalogFeedState`: Home, Catalog и Search.
+Home filters перезапускают единственный Home query. Каждый feed хранит собственные query,
+items, controls, `nextPage`, loading/error,
 origin и generation. Дозагрузка главной, каталога и поиска сохраняет identity и
-делает GET точного page-route в той же cookie-сессии. `TvPosterRow` задаёт независимый
-horizontal scroll двух Home sections; общий `TvPosterGrid` сохраняет шестиколоночную
-раскладку остальных feeds, stable D-pad и ранний query-aware preload: следующая страница
+делает GET точного page-route в той же cookie-сессии. Общий `TvPosterGrid` сохраняет
+шестиколоночную раскладку feeds, stable D-pad и ранний query-aware preload: следующая страница
 запрашивается, когда под строкой
 фокуса остаётся меньше двух загруженных строк. Focus coroutine отменяется при смене identity
 либо удалении её target, но не при обычном append, а offscreen-переход сдвигает viewport на

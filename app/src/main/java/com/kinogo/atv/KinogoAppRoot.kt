@@ -68,19 +68,11 @@ import com.kinogo.atv.data.playback.PlaybackSourceResolution
 import com.kinogo.atv.data.search.SearchHistoryCollection
 import com.kinogo.atv.data.search.SearchHistoryStore
 import com.kinogo.atv.data.settings.TvPreferencesStore
-import com.kinogo.atv.data.update.AppUpdateCheckResult
-import com.kinogo.atv.data.update.AppUpdateCheckOrigin
-import com.kinogo.atv.data.update.AppUpdateInstallResult
-import com.kinogo.atv.data.update.AppUpdateManager
-import com.kinogo.atv.data.update.AppUpdateRelease
-import com.kinogo.atv.data.update.AutomaticUpdateCheckPolicy
-import com.kinogo.atv.data.update.VerifiedAppUpdate
 import com.kinogo.atv.domain.PlaybackSelection
 import com.kinogo.atv.domain.CatalogItem
 import com.kinogo.atv.domain.CatalogBrowseFilters
 import com.kinogo.atv.domain.CatalogCategory
 import com.kinogo.atv.domain.CatalogControls
-import com.kinogo.atv.domain.CatalogDefaultSort
 import com.kinogo.atv.domain.CatalogQuery
 import com.kinogo.atv.domain.ContentDetails
 import com.kinogo.atv.domain.LibraryFilter
@@ -102,8 +94,6 @@ import com.kinogo.atv.ui.mapper.toPosterUiModel
 import com.kinogo.atv.ui.mapper.historyEpisodeBadge
 import com.kinogo.atv.ui.model.BookmarkUiModel
 import com.kinogo.atv.ui.model.DetailsUiModel
-import com.kinogo.atv.ui.model.AppUpdateUiModel
-import com.kinogo.atv.ui.model.AppUpdateUiPhase
 import com.kinogo.atv.ui.model.HistoryUiModel
 import com.kinogo.atv.ui.model.KinogoFixtures
 import com.kinogo.atv.ui.model.MirrorStatusUi
@@ -323,8 +313,7 @@ private data class PendingPlaybackSelectionSession(
 }
 
 private enum class CatalogFeedKind {
-    HOME_TOP,
-    HOME_NEW,
+    HOME,
     CATALOG,
     SEARCH,
 }
@@ -368,7 +357,6 @@ fun KinogoAppRoot() {
     }
     val sessionHttpClient = remember { KinogoSessionHttpClient() }
     val registrationApi = remember(sessionHttpClient) { KinogoRegistrationApi(sessionHttpClient) }
-    val appUpdateManager = remember(context) { AppUpdateManager(context) }
     val htmlParser = remember { KinogoHtmlParser() }
     val credentialStore = remember(context) { context.createCredentialStore() }
     val sessionManager = remember(credentialStore, sessionHttpClient) {
@@ -415,14 +403,6 @@ fun KinogoAppRoot() {
     var registrationUi by remember { mutableStateOf<RegistrationUiModel?>(null) }
     var registrationGeneration by remember { mutableLongStateOf(0L) }
     var registrationJob by remember { mutableStateOf<Job?>(null) }
-    var availableAppUpdate by remember { mutableStateOf<AppUpdateRelease?>(null) }
-    var verifiedAppUpdate by remember { mutableStateOf<VerifiedAppUpdate?>(null) }
-    var appUpdateUi by remember {
-        mutableStateOf(AppUpdateUiModel(currentVersion = BuildConfig.VERSION_NAME))
-    }
-    var appUpdateJob by remember { mutableStateOf<Job?>(null) }
-    var automaticUpdateCheckStarted by remember { mutableStateOf(false) }
-    var showAutomaticUpdatePrompt by remember { mutableStateOf(false) }
     var activePlayback by remember { mutableStateOf<ActivePlaybackSession?>(null) }
     var playbackSessionGeneration by remember { mutableLongStateOf(0L) }
     var lastCheckpointTimestampMs by remember { mutableLongStateOf(0L) }
@@ -450,22 +430,7 @@ fun KinogoAppRoot() {
     var bookmarksFocusedItemId by remember { mutableStateOf<String?>(null) }
     var historyFocusedItemId by remember { mutableStateOf<String?>(null) }
     var bookmarksFilter by remember { mutableStateOf(LibraryFilter.ALL) }
-    var homeFeed by remember {
-        mutableStateOf(
-            CatalogFeedState(
-                query = CatalogQuery(
-                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
-                ),
-            ),
-        )
-    }
-    var homeNewFeed by remember {
-        mutableStateOf(
-            CatalogFeedState(
-                query = CatalogQuery(category = CatalogCategory.NEW_RELEASES),
-            ),
-        )
-    }
+    var homeFeed by remember { mutableStateOf(CatalogFeedState(query = CatalogQuery())) }
     var catalogFeed by remember {
         mutableStateOf(
             CatalogFeedState(query = CatalogQuery(category = CatalogCategory.NEW_RELEASES)),
@@ -493,7 +458,6 @@ fun KinogoAppRoot() {
     fun knownCatalogItems(): List<CatalogItem> =
         (
             homeFeed.items +
-                homeNewFeed.items +
                 catalogFeed.items +
                 searchFeed.items +
                 libraryRecords.map { it.item } +
@@ -551,16 +515,14 @@ fun KinogoAppRoot() {
     }
 
     fun currentFeed(kind: CatalogFeedKind): CatalogFeedState = when (kind) {
-        CatalogFeedKind.HOME_TOP -> homeFeed
-        CatalogFeedKind.HOME_NEW -> homeNewFeed
+        CatalogFeedKind.HOME -> homeFeed
         CatalogFeedKind.CATALOG -> catalogFeed
         CatalogFeedKind.SEARCH -> searchFeed
     }
 
     fun setFeed(kind: CatalogFeedKind, value: CatalogFeedState) {
         when (kind) {
-            CatalogFeedKind.HOME_TOP -> homeFeed = value
-            CatalogFeedKind.HOME_NEW -> homeNewFeed = value
+            CatalogFeedKind.HOME -> homeFeed = value
             CatalogFeedKind.CATALOG -> catalogFeed = value
             CatalogFeedKind.SEARCH -> searchFeed = value
         }
@@ -644,7 +606,7 @@ fun KinogoAppRoot() {
                 )
                 setFeed(kind, updated)
                 if (
-                    (kind == CatalogFeedKind.HOME_TOP || kind == CatalogFeedKind.HOME_NEW) &&
+                    kind == CatalogFeedKind.HOME &&
                     shouldContinueHomeInitialPreload(
                         itemCount = updated.items.size,
                         loadedPage = page,
@@ -795,16 +757,9 @@ fun KinogoAppRoot() {
         if (selectedOrigin == null) {
             val message = "Нет доступного проверенного зеркала"
             homeFeed = CatalogFeedState(
-                query = CatalogQuery(
-                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
-                ),
+                query = CatalogQuery(),
                 error = message,
                 generation = homeFeed.generation + 1L,
-            )
-            homeNewFeed = CatalogFeedState(
-                query = CatalogQuery(category = CatalogCategory.NEW_RELEASES),
-                error = message,
-                generation = homeNewFeed.generation + 1L,
             )
             catalogFeed = CatalogFeedState(
                 query = CatalogQuery(category = CatalogCategory.NEW_RELEASES),
@@ -812,34 +767,12 @@ fun KinogoAppRoot() {
                 generation = catalogFeed.generation + 1L,
             )
         } else {
-            val homeQuery = if (mirrorChanged) {
-                CatalogQuery(
-                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
-                )
-            } else {
-                homeFeed.query ?: CatalogQuery(
-                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
-                )
-            }
+            val homeQuery = if (mirrorChanged) CatalogQuery() else homeFeed.query ?: CatalogQuery()
             if (mirrorChanged || homeFeed.origin != selectedOrigin || homeFeed.items.isEmpty()) {
                 requestFeedPage(
-                    CatalogFeedKind.HOME_TOP,
+                    CatalogFeedKind.HOME,
                     selectedOrigin,
                     homeQuery,
-                    page = 1,
-                    reset = true,
-                )
-            }
-            val newQuery = if (mirrorChanged) {
-                CatalogQuery(category = CatalogCategory.NEW_RELEASES)
-            } else {
-                homeNewFeed.query ?: CatalogQuery(category = CatalogCategory.NEW_RELEASES)
-            }
-            if (mirrorChanged || homeNewFeed.origin != selectedOrigin || homeNewFeed.items.isEmpty()) {
-                requestFeedPage(
-                    CatalogFeedKind.HOME_NEW,
-                    selectedOrigin,
-                    newQuery,
                     page = 1,
                     reset = true,
                 )
@@ -878,7 +811,6 @@ fun KinogoAppRoot() {
         startupError = null
         if (activeMirrorOrigin == null && homeFeed.items.isEmpty()) {
             homeFeed = homeFeed.copy(error = null)
-            homeNewFeed = homeNewFeed.copy(error = null)
             catalogFeed = catalogFeed.copy(error = null)
         }
         mirrorEntries = mirrorRegistry.all()
@@ -908,7 +840,6 @@ fun KinogoAppRoot() {
                 startupError = message
                 if (activeMirrorOrigin == null && homeFeed.items.isEmpty()) {
                     homeFeed = homeFeed.copy(loading = false, error = message)
-                    homeNewFeed = homeNewFeed.copy(loading = false, error = message)
                     catalogFeed = catalogFeed.copy(loading = false, error = message)
                 }
             } finally {
@@ -1074,174 +1005,6 @@ fun KinogoAppRoot() {
                 }
             } finally {
                 if (generation == registrationGeneration) registrationJob = null
-            }
-        }
-    }
-
-    fun requestAppUpdateCheck(origin: AppUpdateCheckOrigin = AppUpdateCheckOrigin.MANUAL) {
-        if (appUpdateJob?.isActive == true) return
-        if (origin == AppUpdateCheckOrigin.MANUAL) showAutomaticUpdatePrompt = false
-        verifiedAppUpdate?.apkFile?.delete()
-        verifiedAppUpdate = null
-        availableAppUpdate = null
-        appUpdateUi = AppUpdateUiModel(
-            currentVersion = BuildConfig.VERSION_NAME,
-            phase = AppUpdateUiPhase.CHECKING,
-            status = "Проверяем наличие обновлений…",
-            actionLabel = null,
-            actionEnabled = false,
-        )
-        appUpdateJob = scope.launch {
-            var attempt = 1
-            try {
-                while (true) {
-                    try {
-                        val result = appUpdateManager.check(
-                            BuildConfig.VERSION_CODE.toLong(),
-                            BuildConfig.VERSION_NAME,
-                        )
-                        when (result) {
-                            is AppUpdateCheckResult.UpToDate -> {
-                                availableAppUpdate = null
-                                verifiedAppUpdate = null
-                                appUpdateUi = AppUpdateUiModel(
-                                    currentVersion = BuildConfig.VERSION_NAME,
-                                    phase = AppUpdateUiPhase.CURRENT,
-                                    status = if (result.latestVersionName == null) {
-                                        "Опубликованных обновлений пока нет"
-                                    } else {
-                                        "Установлена актуальная версия"
-                                    },
-                                    actionLabel = "Проверить снова",
-                                )
-                            }
-                            is AppUpdateCheckResult.Available -> {
-                                availableAppUpdate = result.release
-                                verifiedAppUpdate = null
-                                appUpdateUi = AppUpdateUiModel(
-                                    currentVersion = BuildConfig.VERSION_NAME,
-                                    phase = AppUpdateUiPhase.AVAILABLE,
-                                    status = "Доступна версия ${result.release.versionName}",
-                                    availableVersion = result.release.versionName,
-                                    actionLabel = "Загрузить",
-                                )
-                            }
-                        }
-                        if (AutomaticUpdateCheckPolicy.shouldPrompt(origin, result)) {
-                            showAutomaticUpdatePrompt = true
-                        }
-                        break
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        if (AutomaticUpdateCheckPolicy.shouldRetry(origin, attempt)) {
-                            Log.w(
-                                APP_ROOT_LOG_TAG,
-                                "Automatic app update check failed; retrying once",
-                            )
-                            attempt++
-                            delay(AutomaticUpdateCheckPolicy.RETRY_DELAY_MS)
-                        } else {
-                            Log.w(APP_ROOT_LOG_TAG, "App update check failed")
-                            appUpdateUi = AppUpdateUiModel(
-                                currentVersion = BuildConfig.VERSION_NAME,
-                                phase = AppUpdateUiPhase.ERROR,
-                                status = "Не удалось проверить обновления",
-                                actionLabel = "Повторить",
-                            )
-                            break
-                        }
-                    }
-                }
-            } finally {
-                appUpdateJob = null
-            }
-        }
-    }
-
-    fun requestAppUpdateDownload(release: AppUpdateRelease) {
-        if (appUpdateJob?.isActive == true) return
-        appUpdateUi = AppUpdateUiModel(
-            currentVersion = BuildConfig.VERSION_NAME,
-            phase = AppUpdateUiPhase.DOWNLOADING,
-            status = "Загружаем и проверяем подпись APK…",
-            availableVersion = release.versionName,
-            actionLabel = null,
-            actionEnabled = false,
-        )
-        appUpdateJob = scope.launch {
-            try {
-                val verified = appUpdateManager.downloadAndVerify(release)
-                verifiedAppUpdate = verified
-                appUpdateUi = AppUpdateUiModel(
-                    currentVersion = BuildConfig.VERSION_NAME,
-                    phase = AppUpdateUiPhase.READY_TO_INSTALL,
-                    status = "APK проверен. Android попросит подтвердить установку",
-                    availableVersion = release.versionName,
-                    actionLabel = "Установить",
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                verifiedAppUpdate = null
-                appUpdateUi = AppUpdateUiModel(
-                    currentVersion = BuildConfig.VERSION_NAME,
-                    phase = AppUpdateUiPhase.ERROR,
-                    status = "Не удалось загрузить или проверить обновление",
-                    availableVersion = release.versionName,
-                    actionLabel = "Повторить",
-                )
-            } finally {
-                appUpdateJob = null
-            }
-        }
-    }
-
-    fun handleAppUpdateAction() {
-        when (appUpdateUi.phase) {
-            AppUpdateUiPhase.AVAILABLE -> availableAppUpdate?.let(::requestAppUpdateDownload)
-            AppUpdateUiPhase.DOWNLOADING,
-            AppUpdateUiPhase.CHECKING,
-            -> Unit
-            AppUpdateUiPhase.READY_TO_INSTALL -> {
-                val host = activity
-                val update = verifiedAppUpdate
-                if (host == null || update == null) {
-                    availableAppUpdate = null
-                    verifiedAppUpdate = null
-                    appUpdateUi = appUpdateUi.copy(
-                        phase = AppUpdateUiPhase.ERROR,
-                        status = "Системный установщик недоступен",
-                        actionLabel = "Проверить снова",
-                    )
-                } else {
-                    try {
-                        appUpdateUi = when (appUpdateManager.requestInstall(host, update)) {
-                            AppUpdateInstallResult.InstallerOpened -> appUpdateUi.copy(
-                                status = "Подтвердите обновление в системном окне Android",
-                                actionLabel = "Установить снова",
-                            )
-                            AppUpdateInstallResult.UnknownSourcesPermissionOpened -> appUpdateUi.copy(
-                                status = "Разрешите установку приложения, вернитесь и нажмите «Установить»",
-                                actionLabel = "Установить",
-                            )
-                        }
-                    } catch (_: Exception) {
-                        appUpdateUi = appUpdateUi.copy(
-                            phase = AppUpdateUiPhase.READY_TO_INSTALL,
-                            status = "Не удалось открыть системный установщик",
-                            actionLabel = "Повторить установку",
-                        )
-                    }
-                }
-            }
-            else -> {
-                val available = availableAppUpdate
-                if (appUpdateUi.phase == AppUpdateUiPhase.ERROR && available != null) {
-                    requestAppUpdateDownload(available)
-                } else {
-                    requestAppUpdateCheck()
-                }
             }
         }
     }
@@ -1510,6 +1273,7 @@ fun KinogoAppRoot() {
 
     LaunchedEffect(Unit) {
         try {
+            mirrorPreferences.removedOrigins().forEach(mirrorRegistry::remove)
             mirrorPreferences.manualOrigins().forEach(mirrorRegistry::addManual)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -1552,17 +1316,6 @@ fun KinogoAppRoot() {
         requestMirrorRefresh(preferredOrigin)
     }
 
-    LaunchedEffect(tvPreferencesSnapshot?.autoCheckUpdates) {
-        if (AutomaticUpdateCheckPolicy.shouldStart(
-                autoCheckPreference = tvPreferencesSnapshot?.autoCheckUpdates,
-                alreadyStarted = automaticUpdateCheckStarted,
-            )
-        ) {
-            automaticUpdateCheckStarted = true
-            requestAppUpdateCheck(AppUpdateCheckOrigin.AUTOMATIC)
-        }
-    }
-
     val legacyHistoryIds = remember(history) {
         history
             .filter { it.contentSnapshot == null }
@@ -1595,7 +1348,6 @@ fun KinogoAppRoot() {
 
     val historyCatalogItems = remember(
         homeFeed.items,
-        homeNewFeed.items,
         catalogFeed.items,
         searchFeed.items,
         libraryRecords,
@@ -1603,7 +1355,6 @@ fun KinogoAppRoot() {
     ) {
         (
             homeFeed.items +
-                homeNewFeed.items +
                 catalogFeed.items +
                 searchFeed.items +
                 libraryRecords.map { it.item } +
@@ -1662,11 +1413,6 @@ fun KinogoAppRoot() {
     }
     val homePosters = remember(homeFeed.items, favoriteIds) {
         homeFeed.items.map { item ->
-            item.toPosterUiModel().copy(isFavorite = item.id in favoriteIds)
-        }
-    }
-    val homeNewPosters = remember(homeNewFeed.items, favoriteIds) {
-        homeNewFeed.items.map { item ->
             item.toPosterUiModel().copy(isFavorite = item.id in favoriteIds)
         }
     }
@@ -1815,7 +1561,6 @@ fun KinogoAppRoot() {
             initialDestination = currentDestination,
             initialDetailsId = playbackReturnDetailsId,
             homeCatalog = homePosters,
-            homeNewCatalog = homeNewPosters,
             history = historyUi,
             onHistoryMetadataVisibilityChanged = {
                 historyMetadataGeneration += 1
@@ -1839,10 +1584,7 @@ fun KinogoAppRoot() {
             catalogCategory = catalogFeed.query?.category ?: CatalogCategory.NEW_RELEASES,
             catalogFilters = catalogFeed.query?.filters ?: CatalogBrowseFilters(),
             homeHasMore = homeFeed.nextPage != null,
-            homeNewHasMore = homeNewFeed.nextPage != null,
             homeLoading = homeFeed.loading ||
-                (activeMirrorOrigin == null && mirrorCheckInProgress),
-            homeNewLoading = homeNewFeed.loading ||
                 (activeMirrorOrigin == null && mirrorCheckInProgress),
             homeError = if (mirrorCheckInProgress || homeFeed.loading) {
                 null
@@ -1851,11 +1593,6 @@ fun KinogoAppRoot() {
             },
             homeControls = homeFeed.controls,
             homeFilters = homeFeed.query?.filters ?: CatalogBrowseFilters(),
-            homeNewError = if (mirrorCheckInProgress || homeNewFeed.loading) {
-                null
-            } else {
-                startupError ?: homeNewFeed.error
-            },
             catalogStatusLabel = null,
             searchResults = searchPosters,
             searchLoading = searchFeed.loading,
@@ -1908,7 +1645,7 @@ fun KinogoAppRoot() {
                     val query = homeFeed.query ?: CatalogQuery()
                     val reset = homeFeed.nextPage == null
                     requestFeedPage(
-                        kind = CatalogFeedKind.HOME_TOP,
+                        kind = CatalogFeedKind.HOME,
                         origin = origin,
                         query = query,
                         page = if (reset) 1 else homeFeed.nextPage ?: 1,
@@ -1922,7 +1659,7 @@ fun KinogoAppRoot() {
                 val page = homeFeed.nextPage
                 if (origin != null && query != null && page != null) {
                     requestFeedPage(
-                        kind = CatalogFeedKind.HOME_TOP,
+                        kind = CatalogFeedKind.HOME,
                         origin = origin,
                         query = query,
                         page = page,
@@ -1936,53 +1673,13 @@ fun KinogoAppRoot() {
                     homeFocusedItemId = null
                     activeMirrorOrigin?.let { origin ->
                         requestFeedPage(
-                            kind = CatalogFeedKind.HOME_TOP,
+                            kind = CatalogFeedKind.HOME,
                             origin = origin,
                             query = current.copy(filters = filters, page = 1),
                             page = 1,
                             reset = true,
                         )
                     }
-                    activeMirrorOrigin?.let { origin ->
-                        requestFeedPage(
-                            kind = CatalogFeedKind.HOME_NEW,
-                            origin = origin,
-                            query = CatalogQuery(
-                                category = CatalogCategory.NEW_RELEASES,
-                                filters = filters,
-                            ),
-                            page = 1,
-                            reset = true,
-                        )
-                    }
-                }
-            },
-            onHomeNewRetry = {
-                activeMirrorOrigin?.let { origin ->
-                    val query = homeNewFeed.query
-                        ?: CatalogQuery(category = CatalogCategory.NEW_RELEASES)
-                    val reset = homeNewFeed.nextPage == null
-                    requestFeedPage(
-                        kind = CatalogFeedKind.HOME_NEW,
-                        origin = origin,
-                        query = query,
-                        page = if (reset) 1 else homeNewFeed.nextPage ?: 1,
-                        reset = reset,
-                    )
-                }
-            },
-            onHomeNewLoadMore = {
-                val origin = activeMirrorOrigin
-                val query = homeNewFeed.query
-                val page = homeNewFeed.nextPage
-                if (origin != null && query != null && page != null) {
-                    requestFeedPage(
-                        kind = CatalogFeedKind.HOME_NEW,
-                        origin = origin,
-                        query = query,
-                        page = page,
-                        reset = false,
-                    )
                 }
             },
             onDestinationChanged = { destination ->
@@ -2122,24 +1819,10 @@ fun KinogoAppRoot() {
                     }
                     if (mirrorChanged || homeFeed.origin != entry.origin) {
                         requestFeedPage(
-                            kind = CatalogFeedKind.HOME_TOP,
+                            kind = CatalogFeedKind.HOME,
                             origin = entry.origin,
                             query = if (mirrorChanged) CatalogQuery() else {
                                 homeFeed.query ?: CatalogQuery()
-                            },
-                            page = 1,
-                            reset = true,
-                        )
-                    }
-                    if (mirrorChanged || homeNewFeed.origin != entry.origin) {
-                        requestFeedPage(
-                            kind = CatalogFeedKind.HOME_NEW,
-                            origin = entry.origin,
-                            query = if (mirrorChanged) {
-                                CatalogQuery(category = CatalogCategory.NEW_RELEASES)
-                            } else {
-                                homeNewFeed.query
-                                    ?: CatalogQuery(category = CatalogCategory.NEW_RELEASES)
                             },
                             page = 1,
                             reset = true,
@@ -2174,6 +1857,26 @@ fun KinogoAppRoot() {
                 }
             },
             onMirrorRetry = { origin -> requestMirrorRefresh(origin) },
+            onMirrorRemove = { origin ->
+                scope.launch {
+                    val removedOrigin = mirrorPreferences.remove(origin)
+                    mirrorRegistry.remove(removedOrigin)
+                    sessionManager.forgetOrigin(removedOrigin)
+                    val selected = activeMirrorOrigin
+                        ?.takeIf { it != removedOrigin && mirrorRegistry.isEligible(it) }
+                        ?.let(mirrorRegistry::get)
+                        ?: mirrorRegistry.selectBest()
+                    mirrorPreferences.setSelectedOrigin(selected?.origin)
+                    applyMirrorRefresh(
+                        MirrorRefreshResult(
+                            entries = mirrorRegistry.all(),
+                            active = selected,
+                            reports = emptyList(),
+                        ),
+                        preferredOrigin = selected?.origin,
+                    )
+                }
+            },
             onHistoryDelete = { contentId ->
                 if (historyFocusedItemId == contentId) historyFocusedItemId = null
                 history = PlaybackProgressCollection.deleteContent(history, contentId)
@@ -2265,10 +1968,6 @@ fun KinogoAppRoot() {
             onRegistrationAcceptRules = ::acceptRegistrationRules,
             onRegistrationRefreshCaptcha = ::requestRegistration,
             onRegistrationSubmit = ::submitRegistration,
-            appUpdate = appUpdateUi,
-            onUpdateAction = ::handleAppUpdateAction,
-            showAppUpdatePrompt = showAutomaticUpdatePrompt,
-            onUpdatePromptDismiss = { showAutomaticUpdatePrompt = false },
             appVersionName = BuildConfig.VERSION_NAME,
             onDonateOpen = {
                 activity?.openTrustedExternalUrl(DONATE_URL)

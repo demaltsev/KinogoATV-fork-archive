@@ -8,9 +8,9 @@ Rollback point перед изменениями: `77193f751e3847f99bea6d16372e0
 (`0.6.3/code23`). Версия приложения и опубликованный release не менялись.
 
 Текущий working tree переводит UI на чёрно-красную TV-тему с icon-only rail, едиными
-постерами и безтекстовым cinema mark. Главная содержит ровно две независимые lazy-ленты:
-`Топ за 3 дня` и `Новинки`; прежние filters/xSort, bookmarks, history и settings
-сохранены. Пользовательский выбор provider WebView удалён: selector запускает только
+постерами и безтекстовым cinema mark. Главная возвращена к общей шестиколоночной сетке;
+экспериментальные ленты `Топ за 3 дня` и `Новинки` удалены, прежние filters/xSort,
+bookmarks, history и settings сохранены. Пользовательский выбор provider WebView удалён: selector запускает только
 подготовленный native Media3 plan. Выбор озвучки имеет три столбца и детерминированную
 четырёхстороннюю D-pad-навигацию.
 
@@ -21,6 +21,14 @@ icons заменены на цельные vector drawables, focus fill осно
 `#7A2025`. Rollback до этой узкой правки — `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`;
 версия приложения не менялась.
 
+Из Настроек удалены раздел «О программе» и все элементы проверки обновлений. Runtime updater,
+GitHub Release client, APK verifier/installer bridge, permission unknown-sources и его
+`FileProvider` удалены: приложение больше не обращается к GitHub для поиска собственных
+обновлений. Диалог сведений остаётся доступен через cinema mark в rail. Источники и зеркала
+можно удалить через details dialog; удалённый origin сохраняется как tombstone и не
+возвращается из discovery до явного ручного добавления. Focused Switch больше не рисует
+белый thumb на белом track.
+
 Media3 bandwidth estimates собираются в rolling average без отдельного speed test.
 Предупреждение появляется только после устойчивой буферизации, показывает скорость лишь
 при наличии реального estimate и предлагает ближайшее более низкое фактически доступное качество.
@@ -30,10 +38,10 @@ voiceover, subtitle, season и episode. Retryable connection/timeout и HTTP 408
 fresh-source recovery; экран не закрывается автоматически.
 
 Canonical `testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=1
-'-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 22 с**:
-**96 suites / 499 tests**, 0 failures/errors/skips; lint **0 errors / 16 version-only
-advisories**; debug APK собран. Exact debug APK: **48 080 005 bytes**, SHA-256
-`F871A05ABF271C08809DA36D60C397D327B9943A8199040D9E8082CA57EC1368`.
+'-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 11 с**:
+**88 suites / 475 tests**, 0 failures/errors/skips; lint **0 errors / 16 version-only
+advisories**; debug APK собран. Exact debug APK: **47 931 958 bytes**, SHA-256
+`3111BAE53ED6D48983C5DAFE088B1F4ABA7E292BEABAE1CE099A6289C121F7A1`.
 Это debug-key artifact, он не обновит stable-signed установку.
 
 Реальный TV, ADB и instrumentation не запускались. Поэтому geometry/focus на конкретном

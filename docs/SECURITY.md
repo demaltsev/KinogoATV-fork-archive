@@ -211,38 +211,16 @@ token, iframe/media URL и cookies не логируются.
 
 ## Обновления APK
 
-С C-014 / 0.6.2 updater использует только последний regular GitHub Release (D-041).
-Собственные манифесты, сроки действия, их генераторы и Pages update workflow удалены.
-Стабильный release не требует продления или пустых APK-выпусков. Доступность зависит от
-доступа к GitHub; ошибка сети отображается как ошибка проверки, а не «обновлений нет».
-
-Текущий контракт:
-
-- metadata запрашивается по exact `api.github.com/repos/reziarlleh/KinogoATV/releases/latest`;
-- draft/prerelease отклоняются; tag, versionName, versionCode и имя
-  `KinogoATV-<version>-code<code>.apk` должны совпасть;
-- versionName имеет вид `x.y.z`; сравнение числовое по major/minor/patch. Равная/меньшая
-  версия не предлагается, а более высокая требует совместимого растущего versionCode;
-- запрос metadata использует `Cache-Control: no-cache`; времени, TTL и expiry в решении нет;
-- asset не может быть больше 200 MiB и обязан иметь GitHub `sha256:` digest;
-- initial download URL должен быть exact release path; разрешено не более четырёх
-  ручных redirect только на заданные GitHub CDN hosts; public-DNS policy сохраняется;
-- до открытия installer сверяются длина, SHA-256, package name, version name/code, рост
-  versionCode и полное совпадение signing certificate с установленным приложением;
-- APK передаётся системному Android Package Installer через non-exported `FileProvider`.
-
-Ни TLS/CDN, ни ответ API сами по себе не заменяют финальную проверку APK: общий verifier
-сверяет length, SHA-256, package, version и точную signing certificate identity.
+По D-043 приложение не проверяет и не устанавливает собственные обновления. Runtime-клиент
+GitHub Releases, APK download/verifier, permission `REQUEST_INSTALL_PACKAGES` и update
+`FileProvider` отсутствуют. Пользователь получает APK вне приложения и устанавливает его
+вручную; совместимость подписи по-прежнему проверяет Android.
 
 Provider WebView при выходе выполняет PlayerJS `pause`, затем
 `CookieManager.flush()`. Это сохраняет состояние только во внутреннем профиле WebView;
-cookie-данные не экспортируются в native/OkHttp, updater или журналы.
+cookie-данные не экспортируются в native/OkHttp или журналы.
 
-Updater не может установить APK тихо. Если permission unknown-sources не выдан, Android
-сначала открывает системные настройки. В любом случае финальная установка требует
-явного OS confirmation пользователя.
-
-Историческое evidence прежнего updater до C-014:
+Историческое evidence удалённого updater до C-014:
 для `0.5.2` проверены exact Release asset и GitHub lowercase digest, signed manifest
 размером 1 273 bytes с SHA-256
 `BCB6699708CC2C6FF4A71F8379032F709742AC714440622F179130D5AFA80E94`, его успешный Pages

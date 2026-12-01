@@ -18,7 +18,6 @@ class TvPreferencesUiMapperTest {
                 highContrast = true,
                 reduceMotion = true,
                 subtitles = SubtitlePreference.DISABLED,
-                autoCheckUpdates = false,
             ),
         )
         val values = sections.flatMap { it.items }.associate { it.id to it.value }
@@ -30,7 +29,6 @@ class TvPreferencesUiMapperTest {
         assertEquals("Вкл.", values["contrast"])
         assertEquals("Вкл.", values["motion"])
         assertEquals("Выкл.", values["captions"])
-        assertEquals("Выкл.", values["auto_check_updates"])
 
         val byId = sections.flatMap { it.items }.associateBy { it.id }
         assertEquals(SettingControlUi.SWITCH, byId.getValue("next").control)

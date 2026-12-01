@@ -1455,6 +1455,34 @@ C-002 нельзя переименовывать в B-002 и помечать b
 - Rollback point: `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6` до узкой правки; откат вернёт дефект.
 - Связанные файлы: `TvPosterGrid.kt`, `TvPosterGridDpadTest.kt`, `UI_DESIGN.md`, `TESTING.md`.
 
+### R-049 — На Главной рамка выбора оставалась на первом фильме
+
+- Статус: Resolved in source; hardware verification pending.
+- Обнаружено: 1 декабря 2026 года после пользовательской проверки исправления R-048.
+- Affected version/commit: redesign working tree после `cb0703f`; опубликованный
+  `0.6.3/code23` две Home-ленты не содержит.
+- Last-known-good version/commit/tag: `77193f751e3847f99bea6d16372e06c3a9abe469` с единой
+  Home grid.
+- Причина: экспериментальная Главная использовала отдельный horizontal `TvPosterRow`,
+  поэтому исправление общего `TvPosterGrid` Каталога на неё не распространялось.
+- Исправление: удалены `Топ за 3 дня`/`Новинки` и `TvPosterRow`; Главная возвращена к общему
+  `TvPosterGrid` с исправлением R-048.
+- Protective test: `TvPosterGridDpadTest`; unit/build и test APK собраны.
+- Runtime verification: TV/ADB не использовались; фактический focus на TV остаётся PENDING.
+- Rollback point: `77193f751e3847f99bea6d16372e06c3a9abe469`.
+
+### R-050 — Focused Switch выглядел белой капсулой без состояния
+
+- Статус: Resolved in source; hardware verification pending.
+- Обнаружено: 1 декабря 2026 года по пользовательскому скриншоту Настроек.
+- Affected version/commit: redesign working tree `cb0703f`.
+- Причина: focused checked thumb и track одновременно становились белыми.
+- Исправление: focused checked thumb использует приглушённый красный, track остаётся белым;
+  unchecked thumb/track также контрастны.
+- Protective test: Compose AndroidTest компилируется; colors проверены resource/compiler path.
+- Runtime verification: TV/ADB не использовались.
+- Rollback point: `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`.
+
 ## Шаблон новой записи
 
 ```markdown

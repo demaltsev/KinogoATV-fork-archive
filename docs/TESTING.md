@@ -9,11 +9,12 @@ R-048 добавляет `TvPosterGridDpadTest`: из первой карточ�
 `assembleDebugAndroidTest`; `connectedDebugAndroidTest` на пользовательском TV не запускается.
 Цвет иконок по-прежнему задаётся tint rail, а два новых vector resources проверяются Android
 resource compiler/lint. Реальная геометрия и key repeat на TV остаются ручной приёмкой.
-`testDebugUnitTest assembleDebugAndroidTest` прошёл за 46 с; обязательный canonical
-`testDebugUnitTest lintDebug assembleDebug` — за 1 мин 22 с, 96 suites / 499 tests,
+`testDebugUnitTest assembleDebugAndroidTest` прошёл за 43 с; обязательный canonical
+`testDebugUnitTest lintDebug assembleDebug` — за 1 мин 11 с, 88 suites / 475 tests,
 lint 0 errors / 16 version-only advisories.
 
-Автоматические guards покрывают точный порядок rail, отсутствие wrap в horizontal Home row,
+Автоматические guards покрывают точный порядок rail, focus общей Home/Catalog grid,
+persisted tombstone удалённого зеркала и явное восстановление ручным добавлением,
 трёхколоночную voiceover grid с неполной последней строкой, rolling throughput threshold,
 выбор следующего реально доступного качества и bounded retry `1/2/4 s`. Canonical evidence
 записывается в `PROJECT_STATE.md` после полного `testDebugUnitTest lintDebug assembleDebug`.
@@ -58,7 +59,11 @@ instrumentation и emulator не использовались. После раз
 Automation/System Events и Accessibility реальный menu-triggered Android Studio Sync прошёл
 за **2 с 234 мс**; все 291/291 artifacts из cascade verification reports покрыты metadata.
 
-## C-014 updater без манифестов — текущий контракт
+## Удалённый updater — исторический контракт C-014
+
+С 1 декабря 2026 года runtime updater и перечисленные ниже production classes/tests удалены
+по D-043. В текущем приложении проверяются отсутствие update permission/provider и успешная
+сборка без updater; следующий блок сохраняет только evidence опубликованного C-014.
 
 `GitHubReleaseParserTest`: числовое major/minor/patch сравнение, equal/lower без update,
 рост Android code, draft/prerelease/tag mismatch/duplicate/missing digest и exact URL guards.

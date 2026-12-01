@@ -15,11 +15,32 @@ class MirrorPreferencesStore(
         return MirrorOriginsCodec.decode(payload)
     }
 
+    suspend fun removedOrigins(): List<String> {
+        val payload = dataStore.data.first()[REMOVED_ORIGINS_KEY]
+        return MirrorOriginsCodec.decode(payload)
+    }
+
     suspend fun addManual(rawOrigin: String): String {
         val origin = MirrorUrlNormalizer.normalize(rawOrigin)
         dataStore.edit { preferences ->
             val current = MirrorOriginsCodec.decode(preferences[MANUAL_ORIGINS_KEY])
             preferences[MANUAL_ORIGINS_KEY] = MirrorOriginsCodec.encode(current + origin)
+            val removed = MirrorOriginsCodec.decode(preferences[REMOVED_ORIGINS_KEY])
+            preferences[REMOVED_ORIGINS_KEY] = MirrorOriginsCodec.encode(removed - origin)
+        }
+        return origin
+    }
+
+    suspend fun remove(rawOrigin: String): String {
+        val origin = MirrorUrlNormalizer.normalize(rawOrigin)
+        dataStore.edit { preferences ->
+            val manual = MirrorOriginsCodec.decode(preferences[MANUAL_ORIGINS_KEY])
+            preferences[MANUAL_ORIGINS_KEY] = MirrorOriginsCodec.encode(manual - origin)
+            val removed = MirrorOriginsCodec.decode(preferences[REMOVED_ORIGINS_KEY])
+            preferences[REMOVED_ORIGINS_KEY] = MirrorOriginsCodec.encode(removed + origin)
+            if (preferences[SELECTED_ORIGIN_KEY] == origin) {
+                preferences.remove(SELECTED_ORIGIN_KEY)
+            }
         }
         return origin
     }
@@ -41,6 +62,7 @@ class MirrorPreferencesStore(
 
     private companion object {
         val MANUAL_ORIGINS_KEY = stringPreferencesKey("mirror_manual_origins_v1")
+        val REMOVED_ORIGINS_KEY = stringPreferencesKey("mirror_removed_origins_v1")
         val SELECTED_ORIGIN_KEY = stringPreferencesKey("mirror_selected_origin_v1")
     }
 }
