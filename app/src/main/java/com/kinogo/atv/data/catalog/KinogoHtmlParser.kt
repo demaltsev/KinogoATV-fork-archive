@@ -1,5 +1,8 @@
 package com.kinogo.atv.data.catalog
 
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.kinogo.atv.domain.CatalogItem
 import com.kinogo.atv.domain.CatalogBrowseFilters
 import com.kinogo.atv.domain.CatalogCategory
@@ -10,9 +13,14 @@ import com.kinogo.atv.domain.CatalogSortDirection
 import com.kinogo.atv.domain.CatalogSortOption
 import com.kinogo.atv.domain.ContentRatings
 import com.kinogo.atv.domain.ContentType
+import com.kinogo.atv.domain.RelatedContentCandidate
+import com.kinogo.atv.domain.RelatedContentDocument
+import com.kinogo.atv.domain.RelatedContentResolver
 import com.kinogo.atv.data.library.HtmlLibraryParser
 import com.kinogo.atv.data.library.ParsedServerLibraryState
 import java.net.URI
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -60,6 +68,8 @@ data class ParsedContentPage(
     val durationMinutes: Int?,
     val metadata: Map<String, String>,
     val playerEmbeds: List<PlayerEmbedCandidate>,
+    val relatedItems: List<CatalogItem> = emptyList(),
+    val relatedContent: RelatedContentDocument? = null,
     val playerNotice: String? = null,
     val serverLibraryState: ParsedServerLibraryState = ParsedServerLibraryState(null, null),
 ) {
@@ -117,6 +127,7 @@ class KinogoHtmlParser {
             ?: throw CatalogParseException("Content title is missing")
 
         val metadata = extractMetadata(article)
+        val structuredMetadata = parseStructuredMetadata(document)
         val posterUrl = article.selectFirst(".sPoster img")
             ?.imageSource()
             ?.let { absoluteHttpsUrl(it, "$normalizedOrigin$normalizedPath") }
@@ -128,7 +139,8 @@ class KinogoHtmlParser {
             relativePath = normalizedPath,
             title = title,
             originalTitle = metadata.find("Зарубежное название", "Оригинальное название")
-                .meaningfulValue(),
+                .meaningfulValue()
+                ?: structuredMetadata.alternativeTitles.firstOrNull(),
             posterUrl = posterUrl,
             year = metadata.find("Год выпуска", "Год").toYear(),
             type = inferContentType(normalizedPath),
@@ -141,6 +153,13 @@ class KinogoHtmlParser {
             qualityBadge = article.selectFirst(".quAl")?.normalizedText()
                 ?: metadata.find("Качество").meaningfulValue(),
             episodeBadge = parseEpisodeBadge(article, metadata),
+        )
+        val relatedContent = parseRelatedContent(
+            article = article,
+            origin = normalizedOrigin,
+            currentItem = item,
+            metadata = metadata,
+            structuredMetadata = structuredMetadata,
         )
 
         return ParsedContentPage(
@@ -155,6 +174,11 @@ class KinogoHtmlParser {
             ),
             metadata = metadata.values.toMap(),
             playerEmbeds = parsePlayerEmbeds(article, "$normalizedOrigin$normalizedPath"),
+            relatedItems = RelatedContentResolver.resolve(
+                relatedContent.current,
+                relatedContent.recommendations,
+            ),
+            relatedContent = relatedContent,
             playerNotice = article.selectFirst(".sectionPlayer .player-empty, .player-empty")
                 ?.normalizedText()
                 ?.take(MAX_PLAYER_NOTICE_LENGTH),
@@ -256,6 +280,161 @@ class KinogoHtmlParser {
             }
         return result.values.toList()
     }
+
+    private fun parseRelatedContent(
+        article: Element,
+        origin: String,
+        currentItem: CatalogItem,
+        metadata: LabeledMetadata,
+        structuredMetadata: StructuredContentMetadata,
+    ): RelatedContentDocument {
+        val current = RelatedContentCandidate(
+            item = currentItem,
+            collectionId = article.relatedCollectionId()
+                ?: article.selectFirst(".viewMore")?.relatedCollectionId()
+                ?: structuredMetadata.collectionId,
+            releaseDate = structuredMetadata.releaseDate
+                ?: article.releaseDate()
+                ?: parseReleaseDate(
+                    metadata.find(
+                        "Дата выхода",
+                        "Премьера в мире",
+                        "Премьера (мир)",
+                        "Премьера",
+                    ),
+                ),
+            alternativeTitles = (
+                listOfNotNull(currentItem.originalTitle) + structuredMetadata.alternativeTitles
+                ).distinct(),
+        )
+        val candidates = article.select(".viewMore .relatedItem a[href]")
+            .asSequence()
+            .mapNotNull { link ->
+                val relativePath = sameOriginRelativePath(link.attr("href"), origin)
+                    ?: return@mapNotNull null
+                val rawTitle = link.attr("title").trim().ifEmpty {
+                    link.selectFirst("span")?.normalizedText().orEmpty()
+                }
+                val title = rawTitle.replace(TRAILING_YEAR_PATTERN, "").trim()
+                if (title.isEmpty()) return@mapNotNull null
+                val id = extractContentId(link, relativePath)
+                val originalTitle = link.attr("data-original-title").trim().ifEmpty { null }
+                RelatedContentCandidate(
+                    item = CatalogItem(
+                        id = id,
+                        relativePath = relativePath,
+                        title = title,
+                        originalTitle = originalTitle,
+                        year = rawTitle.toYear(),
+                        type = inferContentType(relativePath),
+                    ),
+                    collectionId = link.inheritedRelatedCollectionId(),
+                    releaseDate = link.inheritedReleaseDate(),
+                    alternativeTitles = listOfNotNull(
+                        link.selectFirst("span")?.normalizedText(),
+                        link.selectFirst("img")?.attr("alt")?.trim()
+                            ?.takeIf(String::isNotEmpty),
+                        originalTitle,
+                    ),
+                )
+            }
+            .toList()
+        return RelatedContentDocument(current, candidates)
+    }
+
+    private fun Element.relatedCollectionId(): String? =
+        listOf("data-collection-id", "data-franchise-id", "data-series-id")
+            .firstNotNullOfOrNull { attribute ->
+                attr(attribute).trim().takeIf(String::isNotEmpty)
+            }
+
+    private fun Element.inheritedRelatedCollectionId(): String? =
+        generateSequence(this) { it.parent() }
+            .take(5)
+            .firstNotNullOfOrNull { it.relatedCollectionId() }
+
+    private fun Element.releaseDate(): LocalDate? =
+        listOf("data-release-date", "data-premiere-date")
+            .firstNotNullOfOrNull { attribute -> parseReleaseDate(attr(attribute)) }
+
+    private fun Element.inheritedReleaseDate(): LocalDate? =
+        generateSequence(this) { it.parent() }
+            .take(5)
+            .firstNotNullOfOrNull { it.releaseDate() }
+
+    private fun parseStructuredMetadata(document: Document): StructuredContentMetadata = document
+        .select("script[type=application/ld+json]")
+        .asSequence()
+        .mapNotNull { script ->
+            runCatching { JsonParser.parseString(script.data()) }.getOrNull()
+        }
+        .flatMap(::jsonObjects)
+        .firstOrNull { it.isContentSchema() }
+        ?.let { content ->
+            StructuredContentMetadata(
+                collectionId = content.explicitSeriesIdentifier(),
+                releaseDate = parseReleaseDate(content.string("dateCreated")),
+                alternativeTitles = listOfNotNull(
+                    content.string("alternateName"),
+                    content.string("alternativeHeadline"),
+                ).filter(String::isNotBlank).distinct(),
+            )
+        }
+        ?: StructuredContentMetadata()
+
+    private fun jsonObjects(element: JsonElement): Sequence<JsonObject> = when {
+        element.isJsonObject -> {
+            val root = element.asJsonObject
+            val graph = root.get("@graph")?.takeIf(JsonElement::isJsonArray)?.asJsonArray
+            sequenceOf(root) + if (graph == null) {
+                emptySequence()
+            } else {
+                graph.asSequence()
+                    .filter(JsonElement::isJsonObject)
+                    .map(JsonElement::getAsJsonObject)
+            }
+        }
+        element.isJsonArray -> element.asJsonArray.asSequence()
+            .filter(JsonElement::isJsonObject)
+            .map(JsonElement::getAsJsonObject)
+        else -> emptySequence()
+    }
+
+    private fun JsonObject.isContentSchema(): Boolean =
+        string("@type") in setOf("Movie", "TVSeries", "CreativeWorkSeries")
+
+    private fun JsonObject.explicitSeriesIdentifier(): String? {
+        val explicitProperty = get("partOfSeries") ?: get("isPartOfSeries")
+        val property = explicitProperty ?: get("isPartOf")
+        if (property == null || property.isJsonNull) return null
+        if (property.isJsonPrimitive && property.asJsonPrimitive.isString) {
+            return property.asString.trim().takeIf(String::isNotEmpty)
+        }
+        val series = property.takeIf(JsonElement::isJsonObject)?.asJsonObject ?: return null
+        val type = series.string("@type")
+        if (explicitProperty == null && type !in EXPLICIT_SERIES_SCHEMA_TYPES) return null
+        return listOf("@id", "identifier", "name")
+            .firstNotNullOfOrNull { key -> series.string(key)?.trim()?.takeIf(String::isNotEmpty) }
+    }
+
+    private fun JsonObject.string(key: String): String? = get(key)
+        ?.takeIf(JsonElement::isJsonPrimitive)
+        ?.asJsonPrimitive
+        ?.takeIf { it.isString }
+        ?.asString
+
+    private fun parseReleaseDate(raw: String?): LocalDate? {
+        val value = raw?.trim()?.takeIf(String::isNotEmpty) ?: return null
+        return RELEASE_DATE_FORMATS.firstNotNullOfOrNull { format ->
+            runCatching { LocalDate.parse(value.take(10), format) }.getOrNull()
+        }
+    }
+
+    private data class StructuredContentMetadata(
+        val collectionId: String? = null,
+        val releaseDate: LocalDate? = null,
+        val alternativeTitles: List<String> = emptyList(),
+    )
 
     private fun findNextPage(document: Document, page: Int): Int? {
         val links = document.select(".pagiNation a")
@@ -547,6 +726,16 @@ class KinogoHtmlParser {
         val CONTENT_ID_PATTERN = Regex("(?:post-|[/#])(\\d+)(?=[-_.#/?]|$)")
         val PAGE_PATTERN = Regex("/page/(\\d+)(?:/|$)", RegexOption.IGNORE_CASE)
         val YEAR_PATTERN = Regex("(?<!\\d)(?:18|19|20|21)\\d{2}(?!\\d)")
+        val TRAILING_YEAR_PATTERN = Regex("\\s*\\((?:18|19|20|21)\\d{2}\\)\\s*$")
+        val RELEASE_DATE_FORMATS = listOf(
+            DateTimeFormatter.ISO_LOCAL_DATE,
+            DateTimeFormatter.ofPattern("d.MM.uuuu", Locale.ROOT),
+        )
+        val EXPLICIT_SERIES_SCHEMA_TYPES = setOf(
+            "MovieSeries",
+            "TVSeries",
+            "CreativeWorkSeries",
+        )
         val DECIMAL_PATTERN = Regex("\\d+(?:[.,]\\d+)?")
         val DURATION_HOURS_PATTERN = Regex(
             """(?<![\d.,])(\d{1,4})\s*(?:час(?:а|ов)?|ч\.?|hours?|hrs?|h)(?!\p{L})""",

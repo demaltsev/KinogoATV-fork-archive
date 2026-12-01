@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +41,7 @@ import com.kinogo.atv.ui.components.TvChoiceChip
 import com.kinogo.atv.ui.components.PosterArtwork
 import com.kinogo.atv.ui.model.DetailsUiModel
 import com.kinogo.atv.ui.model.PlaybackSelectionUiModel
+import com.kinogo.atv.domain.CatalogItem
 import com.kinogo.atv.domain.WatchStatus
 import com.kinogo.atv.domain.VideoQualityPreference
 
@@ -48,6 +50,7 @@ fun DetailsScreen(
     details: DetailsUiModel,
     onBack: () -> Unit,
     onPlay: (PlaybackSelectionUiModel) -> Unit,
+    onRelatedItemSelected: (CatalogItem) -> Unit = {},
     modifier: Modifier = Modifier,
     isFavorite: Boolean = false,
     onFavoriteToggle: () -> Unit = {},
@@ -149,6 +152,7 @@ fun DetailsScreen(
                 onWatchStatusChange = onWatchStatusChange,
                 backFocus = backFocus,
                 playbackFocus = playbackFocus,
+                onRelatedItemSelected = onRelatedItemSelected,
             )
         }
     }
@@ -166,6 +170,7 @@ private fun DetailsHero(
     onWatchStatusChange: (WatchStatus?) -> Unit,
     backFocus: FocusRequester,
     playbackFocus: FocusRequester,
+    onRelatedItemSelected: (CatalogItem) -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -329,11 +334,53 @@ private fun DetailsHero(
                         color = Color(0xFFC0CAD9),
                         fontSize = 13.sp,
                     )
+                    if (details.relatedItems.isNotEmpty()) {
+                        Text(
+                            text = "Связанные фильмы и сериалы",
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        details.relatedItems.forEach { item ->
+                            val presentation = relatedContentPresentation(details.id, item)
+                            TvActionButton(
+                                text = presentation.text,
+                                onClick = { onRelatedItemSelected(item) },
+                                leadingMark = if (presentation.current) "●" else "›",
+                                enabled = presentation.enabled,
+                                selected = presentation.current,
+                                modifier = Modifier.focusProperties {
+                                    canFocus = presentation.focusable
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
+
+internal data class RelatedContentPresentation(
+    val text: String,
+    val current: Boolean,
+) {
+    val enabled: Boolean
+        get() = !current
+    val focusable: Boolean
+        get() = !current
+}
+
+internal fun relatedContentPresentation(
+    currentContentId: String,
+    item: CatalogItem,
+): RelatedContentPresentation = RelatedContentPresentation(
+    text = buildString {
+        append(item.title)
+        item.year?.let { append(" ($it)") }
+    },
+    current = item.id == currentContentId,
+)
 
 internal enum class DetailsFocusTarget {
     BACK,

@@ -1,6 +1,6 @@
 # Стратегия тестирования
 
-Последнее обновление: **1 декабря 2026 года**.
+Последнее обновление: **2 декабря 2026 года**.
 
 ## Redesign / playback network acceptance — 2026-12-01
 
@@ -11,9 +11,10 @@ R-048 добавляет `TvPosterGridDpadTest`: из первой карточ�
 resource compiler/lint. Реальная геометрия и key repeat на TV остаются ручной приёмкой.
 `KinogoTvInitialFocusTest` дополнительно фиксирует, что декоративная иконка над rail не
 входит в D-pad focus graph и не открывает About.
-Обязательный `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest` прошёл за
-1 мин 13 с, 89 suites / 475 tests,
-lint 0 errors / 26 advisories. Debug APK установлен на Android TV API 35 emulator
+Финальный `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease`
+прошёл за 4 мин 30 с, 93 suites / 499 tests, 0 failures/errors и 1 ожидаемый opt-in live
+skip; lint 0 errors / 27 advisories; release R8, resource shrink и lintVital PASS. Ранее
+собранный debug APK установлен на Android TV API 35 emulator
 обычным `adb install -r`; final cold start — 5,551 с без crash/ANR. При входе в
 Настройки account block виден, а после восьми D-pad Down он прокручен за
 верхнюю границу. Реальный TV и playback selector не запускались.
@@ -23,6 +24,33 @@ persisted tombstone удалённого зеркала и явное восст
 трёхколоночную voiceover grid с неполной последней строкой, rolling throughput threshold,
 выбор следующего реально доступного качества и bounded retry `1/2/4 s`. Canonical evidence
 записывается в `PROJECT_STATE.md` после полного `testDebugUnitTest lintDebug assembleDebug`.
+
+`RelatedContentResolverTest` покрывает Harry Potter/Fantomas, Fast & Furious, Pirates of the
+Caribbean, Mission: Impossible, Arabic/Roman numbering, localized/original titles, exact
+collection ID, branded multiword phrases, structured anime roots, похожие unrelated titles,
+ремейки, standalone/missing metadata, cross-source duplicates, разные content type при
+одинаковых title/year и release-date/year sorting. `RelatedContentDiscoveryTest` проверяет
+полную pagination, bidirectional/transitive membership, LOTR/Hobbit cross-collection bridge,
+полностью разные названия, weak reciprocal rejection, crossover signature-shift rejection,
+singleton spin-off corroboration, complete-only cache и одинаковый кластер для разных seeds.
+`KinogoHtmlParserTest` проверяет same-origin boundary, structured collection/date metadata и
+интеграцию resolver; `DetailsRelatedContentTest` — текущий highlighted/disabled/non-focusable
+state и смену highlight при навигации. `CatalogUiMapperTest` сохраняет список без потерь.
+
+Opt-in live test не входит в обычный offline canonical и запускается явно:
+
+```bash
+KINOGO_LIVE_TESTS=1 ./gradlew testDebugUnitTest \
+  --tests 'com.kinogo.atv.data.catalog.RelatedContentLiveCatalogTest' \
+  --no-daemon --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process'
+```
+
+2 декабря production transport run — **SUCCESS за 2 мин 51 с**. Фактические размеры
+стабильных кластеров: Harry Potter 17 (8/8 main), Naruto 24, Star Wars 52, Middle-earth 10
+(6/6 Jackson movies), Fast & Furious 13, Dragon Ball 36, One Piece 39. Проверяются несколько
+seed entries, обязательные IDs и отсутствие crossover cascade. Live catalog изменчив;
+`KINOGO_LIVE_SCENARIO` позволяет повторить один сценарий. Это network contract acceptance,
+а не deterministic unit test и не TV UI acceptance.
 
 Compose/unit/build не доказывают D-pad geometry, фактический bandwidth estimate конкретного
 потока, seamless manifest-track switch или recovery OEM Media3 на телевизоре. ADB и установка
@@ -358,7 +386,8 @@ provider и startup update dialog остаются ручной аппаратн
 
 Для C-010 / `0.5.4` (code 18) добавлены/расширены:
 
-- `StartupViewsTest` — нативный startup title равен `KinogoATV`;
+- `StartupViewsTest` — нативный startup title равен «Кинотеатр»; Android resource build
+  проверяет полный `startup_logo.jpg`.
 - `HistoryPosterTest` — release `KeyUp` remote long-OK поглощается один раз, pointer origin
   не подавляет следующее нажатие;
 - `AppUpdateActionPresentationTest` — update action сохраняет stable presentation в

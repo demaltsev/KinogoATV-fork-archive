@@ -1,6 +1,6 @@
 # Безопасность и границы доверия
 
-Последнее обновление: **6 сентября 2026 года**.
+Последнее обновление: **2 декабря 2026 года**.
 
 ## Модель угроз
 
@@ -108,6 +108,16 @@ DNS rebinding учитывается проверкой всех получен�
 
 Нельзя исправлять provider 404/timeout отключением этой проверки. Нужно исследовать свежий
 browser-visible contract и добавить bounded adapter.
+
+Ссылки связанных карточек из Details остаются в catalog trust boundary: принимается только
+same-origin HTTPS href, а в domain/UI передаётся host-independent `relativePath`. Внешний
+origin не становится новым зеркалом и не открывается напрямую; при выборе путь снова
+разрешается через активный проверенный origin обычным catalog transport. Сам факт присутствия
+в «Рекомендуем посмотреть» не даёт доверия relationship: candidate проходит отдельный
+accuracy-first resolver, а сомнительное совпадение отбрасывается. Discovery search/detail GET
+идут тем же validated origin и session transport; in-memory cache разделён по origin, живёт
+10 минут и не содержит cookies, паролей, iframe/media URL либо DataStore. Ошибочная или
+незавершённая pagination не становится cache entry.
 
 Отмена coroutine должна отменять соответствующий OkHttp `Call`, включая время bounded
 чтения response body. Нельзя превращать `CancellationException` в сетевой health-result:

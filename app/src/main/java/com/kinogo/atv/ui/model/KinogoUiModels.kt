@@ -1,5 +1,6 @@
 package com.kinogo.atv.ui.model
 
+import com.kinogo.atv.domain.CatalogItem
 import com.kinogo.atv.domain.WatchStatus
 
 enum class TvDestination(
@@ -75,6 +76,7 @@ data class DetailsUiModel(
     val duration: String? = null,
     /** Kinogo's own season/episode label, not a count of the provider playlist. */
     val episodeInfo: String? = null,
+    val relatedItems: List<CatalogItem> = emptyList(),
 )
 
 data class PlaybackSelectionUiModel(

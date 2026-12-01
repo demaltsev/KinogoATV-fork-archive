@@ -1,6 +1,6 @@
 # Интеграция с Kinogo
 
-Последнее обновление: **12 октября 2026 года**.
+Последнее обновление: **2 декабря 2026 года**.
 
 ## Граница интеграции
 
@@ -31,6 +31,31 @@ duration — «Продолжительность»/«Длительность»
 Диапазоны и номера сохраняются как подпись сайта: это не доказательство общего числа
 эпизодов или завершённости сериала. Отсутствующие сведения не вычисляются и не запрашиваются
 из КП/IMDb либо provider playlist.
+
+`.viewMore .relatedItem` является недоверенным набором рекомендаций, а не коллекцией.
+`RelatedContentDiscovery` получает root search terms из collection/franchise ID либо строгих
+localized/original/alternative title signatures и проходит все строго возрастающие страницы
+обычного server search. Количество результатов не ограничивается; цикл pagination прерывается
+по уже посещённому URL. Strong cluster всегда anchored к исходному root: совпадение только с
+промежуточным crossover не расширяет сигнатуру. Normalization учитывает Unicode, subtitle
+boundaries, Arabic/Roman numbering, `часть/глава/сезон/эпизод/том` и структурированные
+single-token anime roots. Partial substring, жанр, студия, cast либо режиссёр сами связь не
+создают.
+
+Разные коллекции объединяются только при exact reciprocal `.viewMore` edge, достаточной
+поддержке обеих сторон graph и production-credit corroboration: общий режиссёр либо для
+singleton spin-off не менее двух общих актёров. Bridge может исходить лишь от root или
+primary-title member; поэтому Star Wars → Robot Chicken: Star Wars не может продолжиться в
+Robot Chicken: DC. Credits лишь подтверждают уже двустороннюю server relationship и не
+являются самостоятельным matcher. Traversal хранит visited IDs, исключает loops/duplicates и
+не требует прямого отношения каждой карточки к текущей.
+
+Сортировка использует actual release date из structured/data attributes, иначе release year;
+tie-breakers — normalized title и stable ID. Текущий content добавляется до deduplication.
+Complete search pages и parsed detail documents кэшируются in-memory на 10 минут по origin;
+ошибка/неполная pagination не кэшируется. Base Details публикуется сразу, enrichment приходит
+асинхронно и применяется только к прежним generation, content ID и origin. Отдельного
+authoritative franchise API нет, external origins и absolute content URLs не сохраняются.
 
 История использует свежие detail GET существующего `CatalogRepository` при каждом входе
 на текущем проверенном origin; сохранённая карточка годится для заголовка/постера, но не
@@ -350,8 +375,9 @@ dropdown не меняет направление, это делает толь�
 Не смешивать HTML wire values с идентификаторами закрытого шлюза официального приложения
 (`top`, `comm_num`, `news_read` и другими): это разные контракты.
 
-`KinogoHtmlParser` также извлекает карточки, details metadata, description, player notice и
-iframe candidates. ID и `relativePath` не должны включать active host.
+`KinogoHtmlParser` также извлекает карточки, details metadata, description, untrusted related
+candidates, player notice и iframe candidates. Resolver/validation работает до domain/UI;
+ID и `relativePath` не должны включать active host.
 
 При изменении HTML:
 

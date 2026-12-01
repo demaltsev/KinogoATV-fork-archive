@@ -84,6 +84,19 @@ class CatalogUiMapperTest {
     }
 
     @Test
+    fun `details preserves server related cards for navigation`() {
+        val related = CatalogItem("43", "/filmy/43-part-two.html", "Часть 2", year = 2026)
+
+        val details = ContentDetails(
+            catalogItem = catalogItem,
+            description = "Описание",
+            relatedItems = listOf(related),
+        ).toDetailsUiModel(playbackAvailable = true, statusMessage = null)
+
+        assertEquals(listOf(related), details.relatedItems)
+    }
+
+    @Test
     fun `keeps poster URL when mapping a catalog card`() {
         val item = CatalogItem(
             id = "film-42",

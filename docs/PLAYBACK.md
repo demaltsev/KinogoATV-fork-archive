@@ -163,8 +163,9 @@ optional preferred audio track
 ## Выбор до запуска
 
 После подготовки native plan открывается `PlaybackSourceSelectionScreen`. Он показывает
-пользователю только voice/quality; source и season/episode не дублируются в этом экране
-и остаются автоматически compatible по свежему plan/checkpoint. Web options отсутствуют.
+пользователю voice/season/episode/quality; source не дублируется в этом экране и
+остаётся автоматически compatible по свежему plan/checkpoint. Сезоны и серии показываются
+только для episodic plan. Web options отсутствуют.
 Сохранённый checkpoint и global preferences используются как начальный compatible selection.
 
 Карточка details не показывает пустую speculative секцию вариантов. Реальный выбор появляется
@@ -224,7 +225,7 @@ HUD полупрозрачный и полноэкранное видео ост
 источник; для его смены после запуска нужно вернуться в Details и снова открыть действие
 `Смотреть`/`Продолжить`.
 Весь native player обёрнут в `KinogoTvTheme`, поэтому timeline, selected/focused controls
-и drawer actions используют красный TV accent, а не default Material purple.
+и drawer actions используют общий с интерфейсом accent `#8D3033` (RGB `141, 48, 51`).
 
 Озвучки в pre-play selector и HUD открываются в трёхколоночной
 `LazyVerticalGrid`; pre-play selector показывает до трёх увеличенных строк и прокручивает

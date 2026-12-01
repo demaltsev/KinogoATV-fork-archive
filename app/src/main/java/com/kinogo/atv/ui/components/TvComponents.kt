@@ -283,6 +283,7 @@ fun TvActionButton(
     primary: Boolean = false,
     leadingMark: String? = null,
     enabled: Boolean = true,
+    selected: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
@@ -290,12 +291,14 @@ fun TvActionButton(
         label = "action-focus-scale",
     )
     val background = when {
+        !enabled && selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.46f)
         !enabled -> Color(0xFF242424)
         focused -> MaterialTheme.colorScheme.primary
         primary -> MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
         else -> Color(0xFF1C1C1C)
     }
     val foreground = when {
+        selected -> Color.White
         !enabled -> Color(0xFF667185)
         focused || primary -> Color.White
         else -> Color.White
@@ -315,6 +318,7 @@ fun TvActionButton(
         border = BorderStroke(
             if (focused) 3.dp else 1.dp,
             when {
+                !enabled && selected -> MaterialTheme.colorScheme.primary
                 !enabled -> Color(0xFF3A3A3A)
                 focused -> Color.White
                 else -> Color(0xFF4A4A4A)

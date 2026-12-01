@@ -37,6 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kinogo.atv.ui.components.KinogoNavigationRail
 import com.kinogo.atv.ui.components.TvActionButton
+import com.kinogo.atv.ui.mapper.toPosterUiModel
 import com.kinogo.atv.ui.model.KinogoFixtures
 import com.kinogo.atv.ui.model.BookmarkUiModel
 import com.kinogo.atv.ui.model.HistoryUiModel
@@ -55,6 +56,7 @@ import com.kinogo.atv.ui.screens.HomeScreen
 import com.kinogo.atv.ui.screens.SearchScreen
 import com.kinogo.atv.ui.screens.SettingsScreen
 import com.kinogo.atv.domain.CatalogBrowseFilters
+import com.kinogo.atv.domain.CatalogItem
 import com.kinogo.atv.domain.CatalogCategory
 import com.kinogo.atv.domain.CatalogControls
 import com.kinogo.atv.domain.AccountConnectionState
@@ -62,10 +64,12 @@ import com.kinogo.atv.domain.LibraryFilter
 import com.kinogo.atv.domain.VideoQualityPreference
 import com.kinogo.atv.domain.WatchStatus
 
+private val KinogoAccentColor = Color(0xFF8D3033)
+
 private val KinogoTvColors = darkColorScheme(
-    primary = Color(0xFFE50914),
+    primary = KinogoAccentColor,
     onPrimary = Color.White,
-    secondary = Color(0xFFE50914),
+    secondary = KinogoAccentColor,
     onSecondary = Color.White,
     background = Color.Black,
     onBackground = Color.White,
@@ -77,7 +81,7 @@ private val KinogoTvColors = darkColorScheme(
 )
 
 private val KinogoTvHighContrastColors = KinogoTvColors.copy(
-    primary = Color(0xFFFF1A24),
+    primary = KinogoAccentColor,
     background = Color.Black,
     surface = Color(0xFF101010),
     surfaceVariant = Color(0xFF202020),
@@ -148,6 +152,7 @@ fun KinogoTvApp(
     onHomeFiltersChanged: (CatalogBrowseFilters) -> Unit = {},
     onDestinationChanged: (TvDestination) -> Unit = {},
     onDetailsRequested: (String) -> Unit = {},
+    onRelatedDetailsRequested: (CatalogItem) -> Unit = {},
     onCatalogCategorySelected: (CatalogCategory) -> Unit = {},
     onCatalogFiltersChanged: (CatalogBrowseFilters) -> Unit = {},
     onSearchInputChanged: (String) -> Unit = {},
@@ -192,6 +197,7 @@ fun KinogoTvApp(
 ) {
     var destinationName by rememberSaveable { mutableStateOf(initialDestination.name) }
     var selectedDetailsId by rememberSaveable { mutableStateOf(initialDetailsId) }
+    var pendingRelatedPoster by remember { mutableStateOf<PosterUiModel?>(null) }
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
     var suppressInitialContentFocus by remember {
         mutableStateOf(initialDetailsId == null)
@@ -207,6 +213,7 @@ fun KinogoTvApp(
     }
     val selectedDetails = selectedDetailsId?.let { id ->
         detailsById[id]
+            ?: pendingRelatedPoster?.takeIf { it.id == id }?.toPendingDetails()
             ?: pendingDetailsPoster(
                 id = id,
                 catalog = allCatalogPosters,
@@ -220,6 +227,7 @@ fun KinogoTvApp(
 
     fun openDetails(id: String) {
         suppressInitialContentFocus = false
+        pendingRelatedPoster = null
         selectedDetailsId = id
         onDetailsRequested(id)
     }
@@ -267,6 +275,12 @@ fun KinogoTvApp(
                             details = selectedDetails,
                             onBack = { selectedDetailsId = null },
                             onPlay = onPlayRequested,
+                            onRelatedItemSelected = { item ->
+                                suppressInitialContentFocus = false
+                                pendingRelatedPoster = item.toPosterUiModel()
+                                selectedDetailsId = item.id
+                                onRelatedDetailsRequested(item)
+                            },
                             isFavorite = selectedDetails.id in favoriteIds,
                             onFavoriteToggle = { onFavoriteToggle(selectedDetails.id) },
                             watchStatus = watchStatusById[selectedDetails.id],

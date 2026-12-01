@@ -124,6 +124,16 @@ class KinogoHtmlParserTest {
         assertEquals("https://player.example/embed/one", page.playerEmbeds[0].embedUrl)
         assertEquals("Резервный плеер", page.playerEmbeds[1].label)
         assertEquals("https://backup.example/embed/two", page.playerEmbeds[1].url)
+        assertEquals(2, page.relatedItems.size)
+        with(page.relatedItems[0]) {
+            assertEquals("14475", id)
+            assertEquals("/filmy/14475-vtoraja-chast.html", relativePath)
+            assertEquals("Тестовый фильм: Часть 2", title)
+            assertEquals(2026, year)
+            assertEquals(ContentType.MOVIE, type)
+        }
+        assertEquals("54321", page.relatedItems[1].id)
+        assertEquals("Тестовый фильм", page.relatedItems[1].title)
         assertEquals(null, page.playerNotice)
         assertTrue(page.metadata.containsKey("Продолжительность"))
     }
@@ -152,6 +162,35 @@ class KinogoHtmlParserTest {
                 "Для просмотра необходимо включить VPN",
             page.playerNotice,
         )
+    }
+
+    @Test
+    fun explicitStructuredCollectionIdAdmitsDifferentTitlesAndSortsByReleaseDate() {
+        val page = parser.parseDetails(
+            """
+                <html><head><script type="application/ld+json">
+                {"@context":"https://schema.org","@type":"Movie","alternateName":"Origin",
+                 "dateCreated":"2024-04-10","partOfSeries":{"@type":"MovieSeries","@id":"series-7"}}
+                </script></head><body><div id="dle-content">
+                  <article id="post-10" class="fullStory"><h1>Основной фильм</h1>
+                    <div class="sInfo"><span><b>Год выпуска:</b>2024</span></div>
+                    <div class="viewMore"><div class="viewMore-wrap">
+                      <div class="relatedItem"><a href="/filmy/11-spin-off.html"
+                        data-collection-id="series-7" data-release-date="2024-12-20"
+                        title="Спин-офф (2024)"><span>Спин-офф</span></a></div>
+                      <div class="relatedItem"><a href="/filmy/12-wrong.html"
+                        data-collection-id="series-8" data-release-date="2025-01-01"
+                        title="Основной фильм: Часть 2 (2025)"><span>Часть 2</span></a></div>
+                    </div></div>
+                  </article>
+                </div></body></html>
+            """.trimIndent(),
+            ORIGIN,
+            "/filmy/10-main.html",
+        )
+
+        assertEquals(listOf("12", "11", "10"), page.relatedItems.map { it.id })
+        assertEquals("Origin", page.catalogItem.originalTitle)
     }
 
     @Test
@@ -404,6 +443,18 @@ class KinogoHtmlParserTest {
                   <iframe src="https://player.example/embed/one" title="Дубликат"></iframe>
                   <iframe src="https://backup.example/embed/two" title="Резервный плеер"></iframe>
                 </div>
+                <div class="viewMore"><div class="viewMore-wrap">
+                  <div class="relatedItem"><a href="/filmy/14475-vtoraja-chast.html"
+                    title="Тестовый фильм: Часть 2 (2026)"><span>Часть 2</span></a></div>
+                  <div class="relatedItem"><a href="https://kinogo.parts/filmy/115576-fantomas.html"
+                    title="Фантомас против Скотланд-Ярда (1967)"><span>Фантомас</span></a></div>
+                  <div class="relatedItem"><a href="https://evil.example/filmy/999-copy.html"
+                    title="Внешняя копия (2024)"><span>Копия</span></a></div>
+                  <div class="relatedItem"><a href="/filmy/54321-test-film.html"
+                    title="Текущая карточка (2025)"><span>Текущая</span></a></div>
+                  <div class="relatedItem"><a href="/filmy/14475-vtoraja-chast.html"
+                    title="Дубликат (2026)"><span>Дубликат</span></a></div>
+                </div></div>
               </article>
             </div></body></html>
         """.trimIndent()

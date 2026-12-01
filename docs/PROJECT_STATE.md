@@ -1,6 +1,6 @@
 # Текущее состояние проекта
 
-Последнее обновление: **1 декабря 2026 года**.
+Последнее обновление: **2 декабря 2026 года**.
 
 ## Redesign и устойчивое playback — working tree 2026-12-01
 
@@ -12,15 +12,36 @@ Rollback point перед изменениями: `77193f751e3847f99bea6d16372e0
 rail-иконка декоративная и нефокусируемая. Главная возвращена к общей шестиколоночной сетке;
 экспериментальные ленты `Топ за 3 дня` и `Новинки` удалены, прежние filters/xSort,
 bookmarks, history и settings сохранены. Пользовательский выбор provider WebView удалён: selector запускает только
-подготовленный native Media3 plan. Pre-play selector показывает только озвучку в сетке 3×3 и
-качество; source/season/episode выбираются автоматически. Native player наследует
-красную `KinogoTvTheme`, а не default Material purple.
+подготовленный native Media3 plan. Pre-play selector показывает озвучку в сетке 3×3, сезон,
+серию и качество; source выбирается автоматически. Native player и остальной интерфейс
+используют единый accent `#8D3033` (RGB `141, 48, 51`). Ранний native startup frame
+показывает полный `logo_example` и подпись «Кинотеатр» без дефолтного спиннера.
+
+R-058 исправляет неполноту первого R-057 resolver. Причиной были только кандидаты текущего
+`.viewMore`, предел 24 и требование прямого совпадения каждого элемента с открытой карточкой.
+`RelatedContentDiscovery` теперь проходит всю пагинацию серверного поиска, строит строгие
+root-anchored кластеры по collection/franchise ID и sequel-сигнатурам, а разные коллекции
+объединяет только по точной двусторонней рекомендации, поддержке графа и подтверждающим
+production credits. Credits сами по себе связь не создают. Мост разрешён только от корня или
+primary-title member, поэтому crossover не может сдвинуть сигнатуру и притянуть чужую
+вселенную. Завершённые search/detail документы кэшируются в памяти на 10 минут; неполный либо
+ошибочный поиск не кэшируется. Результат дедуплицируется и сортируется по actual release
+date, иначе году, newest-first; текущая карточка остаётся на своём месте, выделяется, не
+нажимается и не получает D-pad focus. Late response проверяет generation и origin.
+
+Live-проверка production transport 2 декабря прошла все обязательные сценарии: Harry Potter
+17 доступных карточек (все 8 основных), Naruto 24, Star Wars 52, Middle-earth 10 (обе
+трилогии из 6 фильмов), Fast & Furious 13, Dragon Ball 36, One Piece 39. Повторное открытие
+разных entry давало тот же кластер. «Разочарование» и переход Star Wars → Robot Chicken → DC
+исключены. Текущая HTML-разметка не даёт надёжной двусторонней связи для актуального
+`Мандалорца`, поэтому accuracy-first resolver честно не включает его без authoritative
+franchise metadata или hardcode.
 
 После пользовательской проверки исправлен R-048: общая poster grid синхронно передаёт
 фокус уже видимой соседней карточке и не даёт key repeat отменить offscreen-переход; поэтому
 стрелки снова двигают рамку выбора, а не только прокручивают фильмы. History/Settings rail
 icons заменены на цельные vector drawables, focus fill основных строк Настроек приглушён до
-`#7A2025`. Rollback до этой узкой правки — `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`;
+`#8D3033` и совпадает с остальным UI/player accent. Rollback до этой узкой правки — `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`;
 версия приложения не менялась.
 
 Из Настроек удалены раздел «О программе» и все элементы проверки обновлений. Runtime updater,
@@ -39,12 +60,25 @@ voiceover, subtitle, season и episode. Retryable connection/timeout и HTTP 408
 получают ограниченный backoff 1/2/4 секунды, после чего остаётся прежний одноразовый
 fresh-source recovery; экран не закрывается автоматически.
 
-Canonical `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --no-daemon
---max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 13 с**:
-**89 suites / 475 tests**, 0 failures/errors/skips; lint **0 errors / 26 advisories**;
-debug и test APK собраны. Exact debug APK: **50 174 087 bytes**, SHA-256
-`59E4371E2647BD31A26720A8E1877C29ADCB166F339D4B99363B761B6CD2DFFF`.
-Это debug-key artifact, он не обновит stable-signed установку.
+Canonical `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
+--no-daemon --max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process'` —
+**SUCCESS за 4 мин 30 с**: **93 suites / 499 tests**, 0 failures/errors, 1 ожидаемый
+opt-in live skip; lint **0 errors / 27 advisories**; debug, test и release APK собраны.
+Exact debug APK: **50 292 849 bytes**, SHA-256
+`E4368CB1ED0921F42B23860433AA3ADA41329684E0731643D6DAC4DFABCFC478`.
+Локальная signing config подписывает его тем же personal key; это не опубликованная stable
+signing lineage.
+
+Для личного sideload собран отдельный production APK с новым personal signing key:
+`dist/KinogoATV-0.6.3-code23-personal-release.apk`, **8 477 581 bytes**, SHA-256
+`032B071D4A832BBBFBE3DAB791B4D16BD1C421620BFF0C082C04041B3D8A66C76`.
+Полный canonical с `assembleRelease` прошёл за 4 мин 30 с; R8, resource shrinking,
+lintVital, zipalign и APK Signature Scheme v2 PASS. Package `com.kinogo.atv`, `0.6.3/code23`,
+minSdk 28 / targetSdk 37; один RSA-4096 signer SHA-256
+`305B857CB697B4997DD518821A2C4723C84DFA518C704AC107F39F9A4867FB4D`.
+Этот personal signer не совпадает с published lineage: для установки поверх другой
+подписи потребуется удаление прежнего APK; будущие личные обновления требуют этот же
+`.signing/kinogo-tv-dev.keystore` и versionCode выше 23. APK не публиковался.
 
 На Android TV API 35 emulator обычный `adb install -r` прошёл без `-t`, cold start
 открыл `MainActivity` за 5,551 с без crash/ANR. Новый logo виден в rail;

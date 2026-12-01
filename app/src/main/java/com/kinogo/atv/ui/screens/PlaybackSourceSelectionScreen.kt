@@ -108,7 +108,7 @@ fun PlaybackSourceSelectionScreen(
                     item(key = "native-heading") {
                         SelectorSectionHeading(
                             title = "Нативный плеер",
-                            description = "Озвучка и качество",
+                            description = "Озвучка, сезон, серия и качество",
                         )
                     }
                     item(key = "voiceover") {
@@ -125,6 +125,40 @@ fun PlaybackSourceSelectionScreen(
                                 )
                             },
                         )
+                    }
+                    val seasons = PlaybackSourceSelectionModel.seasonOptions(plan, state)
+                    if (seasons.isNotEmpty()) {
+                        item(key = "season") {
+                            SelectorOptionsRow(
+                                title = "Сезон",
+                                options = seasons.map { it.toString() to it.toString() },
+                                selectedId = state.season?.toString().orEmpty(),
+                                onSelected = { value ->
+                                    nativeState = PlaybackSourceSelectionModel.selectSeason(
+                                        plan = plan,
+                                        state = state,
+                                        season = value.toInt(),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    val episodes = PlaybackSourceSelectionModel.episodeOptions(plan, state)
+                    if (episodes.isNotEmpty()) {
+                        item(key = "episode") {
+                            SelectorOptionsRow(
+                                title = "Серия",
+                                options = episodes.map { it.toString() to "Серия $it" },
+                                selectedId = state.episode?.toString().orEmpty(),
+                                onSelected = { value ->
+                                    nativeState = PlaybackSourceSelectionModel.selectEpisode(
+                                        plan = plan,
+                                        state = state,
+                                        episode = value.toInt(),
+                                    )
+                                },
+                            )
+                        }
                     }
                     item(key = "quality") {
                         SelectorOptionsRow(

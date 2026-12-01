@@ -27,6 +27,7 @@ import com.kinogo.atv.data.catalog.KinogoHtmlParser
 import com.kinogo.atv.data.catalog.KinogoSessionHttpClient
 import com.kinogo.atv.data.catalog.ParsedContentPage
 import com.kinogo.atv.data.catalog.PlayerEmbedCandidate
+import com.kinogo.atv.data.catalog.RelatedContentDiscovery
 import com.kinogo.atv.data.favorites.FavoriteStore
 import com.kinogo.atv.data.auth.KinogoAuthApi
 import com.kinogo.atv.data.auth.KinogoRegistrationApi
@@ -222,6 +223,7 @@ internal fun ParsedContentPage.toPlaybackDetailsUiModel(): DetailsUiModel {
         directors = directors,
         cast = cast,
         durationMinutes = durationMinutes,
+        relatedItems = relatedItems,
     )
     val voiceovers = metadata.findValue("Перевод")
         ?.split(',')
@@ -373,6 +375,9 @@ fun KinogoAppRoot() {
     val catalogRepository = remember(sessionHttpClient, htmlParser) {
         HtmlCatalogRepository(sessionHttpClient, htmlParser)
     }
+    val relatedContentDiscovery = remember(catalogRepository) {
+        RelatedContentDiscovery(catalogRepository)
+    }
     val legacyHistoryDetailsResolver = remember(sessionHttpClient, catalogRepository) {
         LegacyHistoryDetailsResolver(sessionHttpClient, catalogRepository)
     }
@@ -439,6 +444,7 @@ fun KinogoAppRoot() {
     var liveDetailsById by remember {
         mutableStateOf(emptyMap<String, com.kinogo.atv.ui.model.DetailsUiModel>())
     }
+    var linkedCatalogItems by remember { mutableStateOf(emptyMap<String, CatalogItem>()) }
     var loadingDetailIds by remember { mutableStateOf(emptySet<String>()) }
     var enrichingHistoryIds by remember { mutableStateOf(emptySet<String>()) }
 
@@ -458,7 +464,8 @@ fun KinogoAppRoot() {
                 catalogFeed.items +
                 searchFeed.items +
                 libraryRecords.map { it.item } +
-                history.mapNotNull(WatchProgress::historyCatalogItem)
+                history.mapNotNull(WatchProgress::historyCatalogItem) +
+                linkedCatalogItems.values
             ).distinctBy(CatalogItem::id)
 
     suspend fun persistHistorySnapshot(item: CatalogItem) {
@@ -695,8 +702,9 @@ fun KinogoAppRoot() {
         }
     }
 
-    fun requestDetails(contentId: String) {
-        val item = knownCatalogItems().firstOrNull { it.id == contentId } ?: return
+    fun requestDetails(item: CatalogItem) {
+        val contentId = item.id
+        linkedCatalogItems = linkedCatalogItems + (contentId to item)
         val origin = activeMirrorOrigin ?: return
         if (contentId in liveDetailsById || contentId in loadingDetailIds) return
         val generation = contentGeneration
@@ -707,6 +715,19 @@ fun KinogoAppRoot() {
                 if (generation != contentGeneration || activeMirrorOrigin != origin) return@launch
                 persistHistorySnapshot(parsed.catalogItem)
                 liveDetailsById = liveDetailsById + (contentId to parsed.toPlaybackDetailsUiModel())
+                val relatedItems = try {
+                    relatedContentDiscovery.discover(origin, parsed)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w(APP_ROOT_LOG_TAG, "Related-content discovery failed", error)
+                    parsed.relatedItems
+                }
+                if (generation != contentGeneration || activeMirrorOrigin != origin) return@launch
+                linkedCatalogItems = linkedCatalogItems + relatedItems.associateBy(CatalogItem::id)
+                liveDetailsById = liveDetailsById + (
+                    contentId to parsed.copy(relatedItems = relatedItems).toPlaybackDetailsUiModel()
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -728,6 +749,10 @@ fun KinogoAppRoot() {
         }
     }
 
+    fun requestDetails(contentId: String) {
+        knownCatalogItems().firstOrNull { it.id == contentId }?.let { requestDetails(it) }
+    }
+
     fun applyMirrorRefresh(result: MirrorRefreshResult, preferredOrigin: String?) {
         mirrorEntries = result.entries
         val preferred = result.entries.firstOrNull { entry ->
@@ -741,6 +766,7 @@ fun KinogoAppRoot() {
             registrationPage = null
             registrationUi = null
             liveDetailsById = emptyMap()
+            linkedCatalogItems = emptyMap()
             loadingDetailIds = emptySet()
             searchFeed = CatalogFeedState(generation = searchFeed.generation + 1L)
             catalogFeed = CatalogFeedState(
@@ -1702,6 +1728,7 @@ fun KinogoAppRoot() {
                 }
             },
             onDetailsRequested = ::requestDetails,
+            onRelatedDetailsRequested = ::requestDetails,
             onCatalogCategorySelected = { category ->
                 val current = catalogFeed.query
                     ?: CatalogQuery(category = CatalogCategory.NEW_RELEASES)

@@ -119,6 +119,7 @@ fun ContentDetails.toDetailsUiModel(
         statusMessage = statusMessage,
         duration = durationMinutes?.let { "$it мин" },
         episodeInfo = catalogItem.episodeBadge?.trim()?.takeIf(String::isNotEmpty),
+        relatedItems = relatedItems,
     )
 }
 

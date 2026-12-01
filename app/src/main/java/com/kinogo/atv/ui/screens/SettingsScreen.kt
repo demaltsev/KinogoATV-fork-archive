@@ -830,7 +830,7 @@ private fun SettingRow(
                 if (item.control == SettingControlUi.SWITCH) role = Role.Switch
             },
         shape = RoundedCornerShape(12.dp),
-        color = if (focused) SettingsFocusColor else Color(0xFF181818),
+        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF181818),
         border = BorderStroke(
             if (focused) 3.dp else 1.dp,
             if (focused) Color.White else Color(0xFF4A4A4A),
@@ -869,7 +869,7 @@ private fun SettingRow(
                     onCheckedChange = null,
                     enabled = item.enabled,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = if (focused) SettingsFocusColor else Color.White,
+                        checkedThumbColor = if (focused) MaterialTheme.colorScheme.primary else Color.White,
                         checkedTrackColor = if (focused) Color.White else MaterialTheme.colorScheme.primary,
                         uncheckedThumbColor = Color.White,
                         uncheckedTrackColor = if (focused) Color(0xFF4A4A4A) else Color(0xFF526E7A),
@@ -916,8 +916,6 @@ private fun SettingRow(
         )
     }
 }
-
-private val SettingsFocusColor = Color(0xFF7A2025)
 
 @Composable
 private fun SettingOptionsDialog(

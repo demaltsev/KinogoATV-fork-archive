@@ -1,6 +1,6 @@
 # Процесс выпуска APK
 
-Последнее обновление: **12 октября 2026 года**.
+Последнее обновление: **2 декабря 2026 года**.
 
 Текущий working tree по D-043 не содержит встроенного updater и не обращается к GitHub для
 поиска версии. Публикация APK и проверка подписи ниже остаются release-процессом вне
@@ -8,6 +8,23 @@
 описаниях C-015 и более ранних выпусков являются историческим evidence тех версий.
 
 ## C-015 / 0.6.3 code 23 — опубликован
+
+### Личный sideload artifact из working tree 2026-12-02
+
+По запросу владельца собран один непубликуемый release APK для флешки:
+`dist/KinogoATV-0.6.3-code23-personal-release.apk`. Старой stable key у владельца
+отсутствовал, поэтому создан новый local RSA-4096 personal key. Он не заменяе
+опубликованную signing lineage и не используется для GitHub Release.
+
+Canonical `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease`
+— SUCCESS за 4 мин 30 с: 93 suites / 499 tests, 0 failures/errors, 1 ожидаемый opt-in
+live skip; lint 0 errors / 27 advisories. APK: 8 477 581 bytes, SHA-256
+`032B071D4A832BBBFBE3DAB791B4D16BD1C421620BFF0C082C04041B3D8A66C76`; package/version
+`com.kinogo.atv`, `0.6.3/code23`, min/target 28/37; zipalign, R8/resource shrink, lintVital,
+v2 signature и one-signer verification PASS. Personal certificate SHA-256:
+`305B857CB697B4997DD518821A2C4723C84DFA518C704AC107F39F9A4867FB4D`.
+Ключ хранится только в ignored `.signing/kinogo-tv-dev.keystore`; его потеря закроет
+путь к обновлению этой личной установки.
 
 R-044/R-045: корректная длительность часов + минут и полная версия DLE HTML для
 единых карточек всех разделов. Rollback source `b9f62f0`, published `v0.6.2/code22`.

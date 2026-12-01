@@ -61,6 +61,7 @@ data class ContentDetails(
     val durationMinutes: Int? = null,
     val moviePlaybackOptions: PlaybackOptions? = null,
     val seasons: List<Season> = emptyList(),
+    val relatedItems: List<CatalogItem> = emptyList(),
 ) {
     init {
         require(durationMinutes == null || durationMinutes > 0)

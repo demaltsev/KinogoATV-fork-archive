@@ -1,6 +1,6 @@
 # Реестр регрессий и точек отката
 
-Последнее обновление: **1 декабря 2026 года**.
+Последнее обновление: **2 декабря 2026 года**.
 
 Назначение этого файла — служить долговременной памятью разработки. Запись не удаляется после
 исправления: статус меняется на `Resolved`, добавляются fix/guard и verified baseline.
@@ -1543,8 +1543,8 @@ C-002 нельзя переименовывать в B-002 и помечать b
 - Last-known-good version/commit/tag: точный commit не установлен.
 - Причина: HUD уже использовал сетку, но отдельный `PlaybackSourceSelectionScreen`
   продолжал вызывать общий горизонтальный `SelectorOptionsRow`.
-- Исправление: selector показывает только озвучку/качество; озвучка использует три
-  колонки и до трёх увеличенных видимых строк; source/season/episode не дублируются.
+- Исправление: озвучка использует три колонки и до трёх увеличенных видимых строк;
+  source не дублируется, а season/episode показываются для сериалов.
 - Protective test: canonical build compiles Compose grid; exact D-pad geometry requires TV.
 - Runtime verification: TV/ADB playback flow не использовался.
 - Rollback point: текущий `HEAD` до working-tree правки.
@@ -1562,6 +1562,70 @@ C-002 нельзя переименовывать в B-002 и помечать b
 - Protective test: canonical Compose build/lint PASS.
 - Runtime verification: требует media plan и проверку на TV; в этой сессии не выполнялась.
 - Rollback point: текущий `HEAD` до working-tree правки.
+
+### R-056 — Из pre-play selector пропали сезон и серия
+
+- Статус: Resolved in source; TV playback verification pending.
+- Обнаружено: 1 декабря 2026 года по отчёту владельца.
+- Affected version/commit: personal release `0.6.3/code23` до этой правки.
+- Last-known-good version/commit/tag: selector до скрытия source options.
+- Причина: при удалении видимого блока `Источник` были ошибочно удалены и
+  зависимые `Сезон`/`Серия`.
+- Исправление: source остаётся автоматическим, а season/episode options снова показываются
+  для episodic plan между озвучкой и качеством.
+- Protective test: `PlaybackSourceSelectionModelTest` покрывает dependent season/episode options;
+  canonical Compose build проверяет их UI wiring.
+- Runtime verification: требует serial media plan на TV; в этой сессии не выполнялась.
+- Rollback point: `HEAD` до возврата season/episode controls.
+
+### R-057 — В коллекцию Гарри Поттера попадали несвязанные фильмы
+
+- Статус: Resolved in source; TV visual/focus verification pending.
+- Обнаружено: 1 декабря 2026 года по отчёту владельца с примером «Фантомас против
+  Скотланд-Ярда».
+- Affected version/commit: working tree с первой реализацией related list; published
+  `0.6.3/code23` этой функции не содержит.
+- Last-known-good version/commit/tag: отсутствует — related list ранее не существовал.
+- Причина: parser напрямую называл весь `.viewMore` («Рекомендуем посмотреть») related
+  collection; сайт не обещает такую семантику и смешивает франшизу с рекомендациями.
+- Исправление: server links стали candidates; новый `RelatedContentResolver` использует
+  exact collection ID либо строгие sequel-signatures, отдельно deduplicates и сортирует
+  release date/year newest-first. Current item включён, highlighted, disabled/non-focusable.
+- Protective test: `RelatedContentResolverTest`, `KinogoHtmlParserTest`,
+  `DetailsRelatedContentTest`, `CatalogUiMapperTest`.
+- Runtime verification: JVM/parser tests и полный canonical 91 suites / 489 tests PASS,
+  lint 0 errors; реальный TV не использовался, D-pad geometry остаётся PENDING.
+- Rollback point: `77193f751e3847f99bea6d16372e06c3a9abe469` до related feature; откат удалит функцию.
+- Связанные файлы: `RelatedContentResolver.kt`, `KinogoHtmlParser.kt`, `DetailsScreen.kt`,
+  `TvComponents.kt`.
+
+### R-058 — Франшиза содержала только непосредственные рекомендации
+
+- Статус: Resolved in source and live catalog; TV visual/focus verification pending.
+- Обнаружено: 2 декабря 2026 года: Half-Blood Prince показывал 2 из 8 Harry Potter,
+  Naruto: Shippuden — один фильм, Star Wars был неполным, LOTR не объединялся с Hobbit.
+- Affected version/commit: working tree после R-057; опубликованный `0.6.3/code23` функции
+  related list не содержит.
+- Last-known-good version/commit/tag: отсутствует для полной franchise discovery.
+- Причина: parser смотрел только `.viewMore` открытой карточки, обрезал candidates до 24 и
+  требовал прямое совпадение каждого элемента с current. Pagination server search, indirect
+  membership, cross-collection bridges и complete-result cache отсутствовали.
+- Исправление: `RelatedContentDiscovery` проходит все search pages, строит root-anchored
+  strong clusters и соединяет коллекции только exact reciprocal edges с graph/credit
+  corroboration. Complete-only 10-minute cache уменьшает повторные запросы, generation/origin
+  guard не публикует late result. Resolver сохраняет dedup/newest-first/current behavior.
+- Protective tests: `RelatedContentDiscoveryTest` (pagination, bidirectionality,
+  cross-collection, weak/crossover rejection, stale cache, duplicates), расширенный
+  `RelatedContentResolverTest`, parser/mapper/UI tests и opt-in `RelatedContentLiveCatalogTest`.
+- Runtime verification: production transport live test PASS за 2 мин 51 с — Harry Potter
+  17 (все 8 основных), Naruto 24, Star Wars 52, Middle-earth 10 (все 6 Jackson movies),
+  Fast & Furious 13, Dragon Ball 36, One Piece 39. Разные seed entries дают одинаковые
+  кластеры. Реальный TV/ADB не использовался.
+- Ограничение: текущая страница `Мандалорца` и Star Wars cluster не дают reciprocal edge;
+  без authoritative franchise ID он исключён по accuracy-first policy.
+- Rollback point: `77193f751e3847f99bea6d16372e06c3a9abe469`; откат удалит всю related feature.
+- Связанные файлы: `RelatedContentDiscovery.kt`, `RelatedContentResolver.kt`,
+  `KinogoHtmlParser.kt`, `KinogoAppRoot.kt`, `DetailsScreen.kt`.
 
 ## Шаблон новой записи
 

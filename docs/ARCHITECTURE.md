@@ -1,6 +1,6 @@
 # Архитектура KinogoATV
 
-Последнее обновление: **1 декабря 2026 года**.
+Последнее обновление: **2 декабря 2026 года**.
 
 ## Цели архитектуры
 
@@ -29,10 +29,12 @@ flowchart TD
 
 Ключевые файлы:
 
-- `KinogoApplication.kt` — ранняя установка crash diagnostics, debug-настройка WebView и
-  process-owned очередь/scope долговечных playback checkpoint writes;
+- `KinogoApplication.kt` — ранняя установка crash diagnostics и process-owned
+  очередь/scope долговечных playback checkpoint writes;
 - `MainActivity.kt` — нативный первый кадр, immersive mode, stall/error report и подключение
   Compose только после первого draw;
+- `diagnostics/StartupViews.kt` — чёрный startup frame с `logo_example`/«Кинотеатр» и
+  отложенные stall/retry/export controls;
 - `ComposeHost.kt` — жизненный цикл `ComposeView`;
 - `KinogoAppRoot.kt` — ручная сборка зависимостей, orchestration и корневое состояние;
 - `PlaybackCheckpointWriteQueue.kt` — process-owned последовательная очередь durable
@@ -40,7 +42,8 @@ flowchart TD
 - `ui/KinogoTvApp.kt` — destinations, navigation rail, карточка и подтверждение выхода.
 
 Нативный стартовый слой принципиален: ошибка Compose, storage или сети не должна выглядеть
-как «пустое нажатие» на плитку Android TV.
+как «пустое нажатие» на плитку Android TV. Обычный startup показывает только artwork/title;
+диагностические controls становятся видимыми только после stall timeout.
 
 ## Текущая композиция
 
@@ -150,6 +153,16 @@ Catalog, Search, Bookmarks и History. Общие row/grid-компоненты 
 Append не сбрасывает preferred target, а смена category/filter/query обнуляет только ID
 соответствующей ленты. Поэтому Details Back возвращает не только destination/state, но и
 точную non-first карточку.
+
+Details может открыть подтверждённую связанную карточку, которой ещё нет в текущей выдаче.
+`KinogoHtmlParser` извлекает same-origin candidates, `RelatedContentDiscovery` проходит все
+страницы server search и строит root-anchored graph, а domain `RelatedContentResolver`
+выполняет identity matching, validation, deduplication и deterministic newest-first sorting.
+Cross-collection edge требует reciprocal recommendation и corroboration; weak intermediate
+edge не меняет root signature. В памяти процесса на 10 минут сохраняются только полные
+search/detail результаты. UI сначала получает базовые Details, затем enrichment; root
+применяет его только при совпадении content generation и origin. В UI передаётся только
+host-independent `CatalogItem`, переход использует обычный `CatalogRepository` flow.
 
 Начальная загрузка имеет явный приоритет. После первой страницы Home автоматически цепляет
 только строго возрастающие `nextPage`, пока `distinctBy(CatalogItem::id)` не даст минимум

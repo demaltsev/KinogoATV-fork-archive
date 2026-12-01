@@ -12,10 +12,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import com.kinogo.atv.R
 
 internal data class NativeStartupHost(
     val root: FrameLayout,
@@ -35,20 +37,34 @@ internal object StartupViews {
         val panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(context.dp(64), context.dp(48), context.dp(64), context.dp(48))
+            setPadding(context.dp(48), context.dp(32), context.dp(48), context.dp(32))
+        }
+        val logo = ImageView(context).apply {
+            setImageResource(R.drawable.startup_logo)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = STARTUP_APP_TITLE
         }
         val title = text(context, STARTUP_APP_TITLE, 42f, Color.WHITE).apply {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
+            setPadding(0, context.dp(18), 0, 0)
         }
         val message = text(context, "Запуск приложения…", 24f, TEXT_SECONDARY).apply {
             gravity = Gravity.CENTER
             setPadding(0, context.dp(20), 0, context.dp(22))
+            visibility = View.GONE
         }
-        val progress = ProgressBar(context).apply { isIndeterminate = true }
+        val progress = ProgressBar(context).apply {
+            isIndeterminate = true
+            visibility = View.GONE
+        }
         val diagnosticsButton = tvButton(context, "Диагностика").apply {
             visibility = View.GONE
         }
+        panel.addView(
+            logo,
+            LinearLayout.LayoutParams(context.dp(560), context.dp(305)),
+        )
         panel.addView(title, linearMatchWrap())
         panel.addView(message, linearMatchWrap())
         panel.addView(progress, LinearLayout.LayoutParams(context.dp(52), context.dp(52)))
@@ -71,6 +87,7 @@ internal object StartupViews {
 
     fun showDelayed(host: NativeStartupHost, onDiagnostics: () -> Unit) {
         host.message.text = "Запуск занимает слишком много времени"
+        host.message.visibility = View.VISIBLE
         host.progress.visibility = View.GONE
         host.diagnosticsButton.apply {
             visibility = View.VISIBLE
@@ -252,9 +269,9 @@ internal object StartupViews {
 
     private fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private const val BACKGROUND = 0xFF071426.toInt()
-    private const val PANEL = 0xFF102844.toInt()
-    private const val BORDER = 0xFF4D759F.toInt()
-    private const val FOCUSED = 0xFFF8D45A.toInt()
-    private const val TEXT_SECONDARY = 0xFFD2E2F3.toInt()
+    private const val BACKGROUND = 0xFF000000.toInt()
+    private const val PANEL = 0xFF141414.toInt()
+    private const val BORDER = 0xFF4A4A4A.toInt()
+    private const val FOCUSED = 0xFF8D3033.toInt()
+    private const val TEXT_SECONDARY = 0xFFB3B3B3.toInt()
 }
