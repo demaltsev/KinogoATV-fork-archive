@@ -163,8 +163,9 @@ optional preferred audio track
 ## Выбор до запуска
 
 После подготовки native plan открывается `PlaybackSourceSelectionScreen`. Он показывает
-фактический набор source/voice/season/episode/quality; web options отсутствуют. Сохранённый
-checkpoint и global preferences используются как начальный compatible selection.
+пользователю только voice/quality; source и season/episode не дублируются в этом экране
+и остаются автоматически compatible по свежему plan/checkpoint. Web options отсутствуют.
+Сохранённый checkpoint и global preferences используются как начальный compatible selection.
 
 Карточка details не показывает пустую speculative секцию вариантов. Реальный выбор появляется
 только после свежего discovery.
@@ -222,8 +223,13 @@ HUD полупрозрачный и полноэкранное видео ост
 происходит в `PlaybackSourceSelectionScreen` до создания playback session. HUD не дублирует
 источник; для его смены после запуска нужно вернуться в Details и снова открыть действие
 `Смотреть`/`Продолжить`.
+Весь native player обёрнут в `KinogoTvTheme`, поэтому timeline, selected/focused controls
+и drawer actions используют красный TV accent, а не default Material purple.
 
-Озвучки в HUD открываются в трёхколоночной `LazyVerticalGrid`. Grid восстанавливает focus
+Озвучки в pre-play selector и HUD открываются в трёхколоночной
+`LazyVerticalGrid`; pre-play selector показывает до трёх увеличенных строк и прокручивает
+остальные, не вытесняя видимый блок качества.
+HUD-grid восстанавливает focus
 текущей озвучки и явно вычисляет Left/Right/Up/Down, поэтому неполная последняя строка не
 делает wrap и не отдаёт focus случайному элементу.
 

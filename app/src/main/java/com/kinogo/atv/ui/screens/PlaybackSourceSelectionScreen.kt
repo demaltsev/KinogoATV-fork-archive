@@ -9,10 +9,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -104,26 +108,11 @@ fun PlaybackSourceSelectionScreen(
                     item(key = "native-heading") {
                         SelectorSectionHeading(
                             title = "Нативный плеер",
-                            description = "Источник, перевод, сезон и серия",
-                        )
-                    }
-                    item(key = "source") {
-                        SelectorOptionsRow(
-                            title = "Источник",
-                            options = plan.sourceOptions.map { it.id to it.label },
-                            selectedId = state.sourceId,
-                            onSelected = { sourceId ->
-                                nativeState = PlaybackSourceSelectionModel.selectSource(
-                                    plan = plan,
-                                    state = state,
-                                    sourceId = sourceId,
-                                )
-                            },
+                            description = "Озвучка и качество",
                         )
                     }
                     item(key = "voiceover") {
-                        SelectorOptionsRow(
-                            title = "Озвучка",
+                        SelectorVoiceoverGrid(
                             options = PlaybackSourceSelectionModel
                                 .voiceoverOptions(plan, state)
                                 .map { it to it },
@@ -136,40 +125,6 @@ fun PlaybackSourceSelectionScreen(
                                 )
                             },
                         )
-                    }
-                    val seasons = PlaybackSourceSelectionModel.seasonOptions(plan, state)
-                    if (seasons.isNotEmpty()) {
-                        item(key = "season") {
-                            SelectorOptionsRow(
-                                title = "Сезон",
-                                options = seasons.map { it.toString() to it.toString() },
-                                selectedId = state.season?.toString().orEmpty(),
-                                onSelected = { value ->
-                                    nativeState = PlaybackSourceSelectionModel.selectSeason(
-                                        plan = plan,
-                                        state = state,
-                                        season = value.toInt(),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                    val episodes = PlaybackSourceSelectionModel.episodeOptions(plan, state)
-                    if (episodes.isNotEmpty()) {
-                        item(key = "episode") {
-                            SelectorOptionsRow(
-                                title = "Серия",
-                                options = episodes.map { it.toString() to "Серия $it" },
-                                selectedId = state.episode?.toString().orEmpty(),
-                                onSelected = { value ->
-                                    nativeState = PlaybackSourceSelectionModel.selectEpisode(
-                                        plan = plan,
-                                        state = state,
-                                        episode = value.toInt(),
-                                    )
-                                },
-                            )
-                        }
                     }
                     item(key = "quality") {
                         SelectorOptionsRow(
@@ -300,6 +255,41 @@ private fun SelectorSectionHeading(
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 12.sp,
             )
+        }
+    }
+}
+
+@Composable
+private fun SelectorVoiceoverGrid(
+    options: List<Pair<String, String>>,
+    selectedId: String,
+    onSelected: (String) -> Unit,
+) {
+    val visibleRows = ((options.size + 2) / 3).coerceIn(1, 3)
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = "Озвучка",
+            color = Color(0xFFD8E2EF),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height((visibleRows * 49 + 4).dp),
+            contentPadding = PaddingValues(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            gridItems(items = options, key = { it.first }) { (id, label) ->
+                TvChoiceChip(
+                    text = label,
+                    selected = id == selectedId,
+                    onClick = { onSelected(id) },
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                )
+            }
         }
     }
 }

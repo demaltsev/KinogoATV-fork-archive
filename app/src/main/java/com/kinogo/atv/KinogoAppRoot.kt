@@ -55,6 +55,7 @@ import com.kinogo.atv.data.mirror.MirrorRefreshResult
 import com.kinogo.atv.data.mirror.MirrorRegistry
 import com.kinogo.atv.data.mirror.MirrorSource
 import com.kinogo.atv.data.mirror.MirrorTrustState
+import com.kinogo.atv.data.mirror.MirrorUrlNormalizer
 import com.kinogo.atv.data.playback.DirectMediaResolver
 import com.kinogo.atv.data.playback.KinogoPlaybackPreparationService
 import com.kinogo.atv.data.playback.NativePlaybackPlanMapper
@@ -85,6 +86,7 @@ import com.kinogo.atv.player.ui.PlaybackCheckpoint
 import com.kinogo.atv.player.ui.PlaybackSourceRefreshRequest
 import com.kinogo.atv.player.ui.PlaybackSourceRefreshUnitKey
 import com.kinogo.atv.ui.KinogoTvApp
+import com.kinogo.atv.ui.KinogoTvTheme
 import com.kinogo.atv.ui.components.PosterGridColumnCount
 import com.kinogo.atv.ui.mapper.toDetailsUiModel
 import com.kinogo.atv.ui.mapper.toPosterUiModel
@@ -1494,63 +1496,65 @@ fun KinogoAppRoot() {
             ?.title
             ?: KinogoFixtures.catalog.firstOrNull { it.id == playback.contentId }?.title
             ?: playback.contentId
-        TvPlayerScreen(
-            selection = playback,
-            mediaPlan = playbackSession.mediaPlan,
-            title = title,
-            initialPositionMs = playbackInitialPositionMs,
-            playbackSessionGeneration = playbackSession.generation,
-            preferences = tvPreferences,
-            onCheckpoint = checkpoint@{ checkpoint: PlaybackCheckpoint ->
-                if (
-                    !acceptsPlaybackCheckpoint(
-                        activeGeneration = activePlayback?.generation,
-                        callbackGeneration = playbackSession.generation,
-                    )
-                ) {
-                    return@checkpoint
-                }
-                if (shouldPersistPlaybackCheckpoint(checkpoint)) {
-                    val progress = WatchProgress(
-                        selection = checkpoint.selection.toDomainSelection(),
-                        positionMs = checkpoint.positionMs,
-                        durationMs = checkpoint.durationMs.takeIf { it > 0L },
-                        updatedAtEpochMs = nextCheckpointTimestampMs(),
-                        playbackEnded = checkpoint.playbackEnded,
-                        contentSnapshot = knownCatalogItems()
-                            .firstOrNull { it.id == checkpoint.selection.contentId },
-                    )
-                    // The Details screen is restored synchronously after exit; publish the exact
-                    // checkpoint before Media3 is removed, then serialize the durable writes.
-                    history = PlaybackProgressCollection.upsert(history, progress)
-                    checkpointWriteQueue.enqueue(checkpointWriteScope) {
-                        try {
-                            progressStore.upsert(progress)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            Log.e(APP_ROOT_LOG_TAG, "Playback checkpoint persistence failed", error)
+        KinogoTvTheme(highContrast = tvPreferences.highContrast) {
+            TvPlayerScreen(
+                selection = playback,
+                mediaPlan = playbackSession.mediaPlan,
+                title = title,
+                initialPositionMs = playbackInitialPositionMs,
+                playbackSessionGeneration = playbackSession.generation,
+                preferences = tvPreferences,
+                onCheckpoint = checkpoint@{ checkpoint: PlaybackCheckpoint ->
+                    if (
+                        !acceptsPlaybackCheckpoint(
+                            activeGeneration = activePlayback?.generation,
+                            callbackGeneration = playbackSession.generation,
+                        )
+                    ) {
+                        return@checkpoint
+                    }
+                    if (shouldPersistPlaybackCheckpoint(checkpoint)) {
+                        val progress = WatchProgress(
+                            selection = checkpoint.selection.toDomainSelection(),
+                            positionMs = checkpoint.positionMs,
+                            durationMs = checkpoint.durationMs.takeIf { it > 0L },
+                            updatedAtEpochMs = nextCheckpointTimestampMs(),
+                            playbackEnded = checkpoint.playbackEnded,
+                            contentSnapshot = knownCatalogItems()
+                                .firstOrNull { it.id == checkpoint.selection.contentId },
+                        )
+                        // The Details screen is restored synchronously after exit; publish the exact
+                        // checkpoint before Media3 is removed, then serialize the durable writes.
+                        history = PlaybackProgressCollection.upsert(history, progress)
+                        checkpointWriteQueue.enqueue(checkpointWriteScope) {
+                            try {
+                                progressStore.upsert(progress)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                Log.e(APP_ROOT_LOG_TAG, "Playback checkpoint persistence failed", error)
+                            }
                         }
                     }
-                }
-            },
-            automaticSourceRefreshAttempts =
-                playbackSession.automaticSourceRefreshAttempts,
-            onAutomaticSourceRefreshRequested = { request ->
-                startPlayback(request.selection, recovery = request)
-            },
-            onExit = exit@{
-                if (
-                    !acceptsPlaybackCheckpoint(
-                        activeGeneration = activePlayback?.generation,
-                        callbackGeneration = playbackSession.generation,
-                    )
-                ) {
-                    return@exit
-                }
-                activePlayback = null
-            },
-        )
+                },
+                automaticSourceRefreshAttempts =
+                    playbackSession.automaticSourceRefreshAttempts,
+                onAutomaticSourceRefreshRequested = { request ->
+                    startPlayback(request.selection, recovery = request)
+                },
+                onExit = exit@{
+                    if (
+                        !acceptsPlaybackCheckpoint(
+                            activeGeneration = activePlayback?.generation,
+                            callbackGeneration = playbackSession.generation,
+                        )
+                    ) {
+                        return@exit
+                    }
+                    activePlayback = null
+                },
+            )
+        }
     } else {
         KinogoTvApp(
             initialDestination = currentDestination,
@@ -1775,12 +1779,24 @@ fun KinogoAppRoot() {
             onFavoriteToggle = ::toggleFavorite,
             onWatchStatusChange = ::changeWatchStatus,
             onCheckMirrors = { requestMirrorRefresh() },
-            onManualMirrorSubmitted = { rawOrigin ->
+            onManualMirrorSubmitted = manualMirror@{ rawOrigin ->
+                val validatedOrigin = runCatching {
+                    MirrorUrlNormalizer.normalize(rawOrigin)
+                }.getOrElse { error ->
+                    Log.w(APP_ROOT_LOG_TAG, "Rejected invalid manual mirror", error)
+                    return@manualMirror
+                }
                 scope.launch {
-                    val origin = mirrorPreferences.addManual(rawOrigin)
-                    mirrorRegistry.addManual(origin)
-                    mirrorEntries = mirrorRegistry.all()
-                    requestMirrorRefresh(origin)
+                    try {
+                        val origin = mirrorPreferences.addManual(validatedOrigin)
+                        mirrorRegistry.addManual(origin)
+                        mirrorEntries = mirrorRegistry.all()
+                        requestMirrorRefresh(origin)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Log.e(APP_ROOT_LOG_TAG, "Unable to save manual mirror", error)
+                    }
                 }
             },
             onMirrorSelected = { origin ->

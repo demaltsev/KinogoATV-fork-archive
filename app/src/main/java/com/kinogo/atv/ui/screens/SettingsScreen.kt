@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -67,6 +68,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kinogo.atv.domain.AccountConnectionPhase
 import com.kinogo.atv.domain.AccountConnectionState
+import com.kinogo.atv.data.mirror.MirrorUrlNormalizer
 import com.kinogo.atv.ui.components.TvActionButton
 import com.kinogo.atv.ui.components.TvChoiceChip
 import com.kinogo.atv.ui.components.TvSectionTitle
@@ -109,6 +111,7 @@ fun SettingsScreen(
     requestInitialFocus: Boolean = true,
 ) {
     val initialFocus = remember { FocusRequester() }
+    val settingsListState = rememberLazyListState()
     var showManualMirrorDialog by rememberSaveable { mutableStateOf(false) }
     var mirrorDetailsId by rememberSaveable { mutableStateOf<String?>(null) }
     var mirrorRemovalId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -121,6 +124,8 @@ fun SettingsScreen(
             repeat(2) { withFrameNanos { } }
             repeat(3) {
                 if (runCatching { initialFocus.requestFocus() }.getOrDefault(false)) {
+                    repeat(2) { withFrameNanos { } }
+                    settingsListState.scrollToItem(0)
                     return@LaunchedEffect
                 }
                 withFrameNanos { }
@@ -140,7 +145,8 @@ fun SettingsScreen(
         ) {
             TvSectionTitle(text = "Настройки", trailing = "TV-профиль")
             LazyColumn(
-                modifier = Modifier.testTag("settings-list"),
+                modifier = Modifier.weight(1f).testTag("settings-list"),
+                state = settingsListState,
                 contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 10.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -1282,9 +1288,9 @@ private fun ManualMirrorDialog(
     }
 
     fun submit() {
-        val normalized = normalizeHttpsUrl(input)
+        val normalized = normalizeManualMirrorUrl(input)
         if (normalized == null) {
-            error = "Введите корректный HTTPS-адрес без логина, query и fragment"
+            error = "Введите публичный HTTPS-домен без пути, порта, логина, query и fragment"
             return
         }
         keyboardController?.hide()
@@ -1399,7 +1405,7 @@ private fun ManualMirrorDialog(
     }
 }
 
-private fun normalizeHttpsUrl(value: String): String? {
+internal fun normalizeManualMirrorUrl(value: String): String? {
     val raw = value.trim()
     if (raw.isBlank()) return null
     val candidate = when {
@@ -1409,8 +1415,7 @@ private fun normalizeHttpsUrl(value: String): String? {
     }
     val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
     if (!uri.scheme.equals("https", ignoreCase = true)) return null
-    if (uri.host.isNullOrBlank() || uri.userInfo != null || uri.query != null || uri.fragment != null) return null
-    return if (uri.path.isNullOrBlank()) "$candidate/" else candidate
+    return runCatching { MirrorUrlNormalizer.normalize(candidate) }.getOrNull()
 }
 
 private fun MirrorStatusUi.statusLabel(): String = when (this) {

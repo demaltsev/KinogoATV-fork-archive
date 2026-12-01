@@ -19,7 +19,6 @@ function Save-ResizedMark {
         [System.Drawing.Image]$Mark,
         [int]$Width,
         [int]$Height,
-        [bool]$BlackBackground,
         [string]$OutputPath
     )
 
@@ -29,21 +28,26 @@ function Save-ResizedMark {
         $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
         $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-        $graphics.Clear(
-            $(if ($BlackBackground) {
-                [System.Drawing.Color]::Black
-            } else {
-                [System.Drawing.Color]::Transparent
-            })
+        $graphics.Clear([System.Drawing.Color]::Black)
+        $sourceRatio = $Mark.Width / [double]$Mark.Height
+        $targetRatio = $Width / [double]$Height
+        if ($sourceRatio -gt $targetRatio) {
+            $sourceHeight = [double]$Mark.Height
+            $sourceWidth = $sourceHeight * $targetRatio
+            $sourceX = ($Mark.Width - $sourceWidth) / 2.0
+            $sourceY = 0.0
+        } else {
+            $sourceWidth = [double]$Mark.Width
+            $sourceHeight = $sourceWidth / $targetRatio
+            $sourceX = 0.0
+            $sourceY = ($Mark.Height - $sourceHeight) / 2.0
+        }
+        $graphics.DrawImage(
+            $Mark,
+            [System.Drawing.RectangleF]::new(0, 0, $Width, $Height),
+            [System.Drawing.RectangleF]::new($sourceX, $sourceY, $sourceWidth, $sourceHeight),
+            [System.Drawing.GraphicsUnit]::Pixel
         )
-        $markSize = if ($BlackBackground) { [Math]::Floor($Height * 0.8) } else { $Width }
-        $bounds = [System.Drawing.RectangleF]::new(
-            ($Width - $markSize) / 2.0,
-            ($Height - $markSize) / 2.0,
-            $markSize,
-            $markSize
-        )
-        $graphics.DrawImage($Mark, $bounds)
         $directory = Split-Path -Parent $OutputPath
         [System.IO.Directory]::CreateDirectory($directory) | Out-Null
         $bitmap.Save($OutputPath, [System.Drawing.Imaging.ImageFormat]::Png)
@@ -55,13 +59,16 @@ function Save-ResizedMark {
 }
 
 $resourceRoot = Join-Path $ProjectRoot 'app\src\main\res'
-$markPath = Join-Path $resourceRoot 'drawable-nodpi\ic_cinema_mark.png'
+$markPath = Join-Path $ProjectRoot 'logo_example.jpeg'
 if (-not (Test-Path -LiteralPath $markPath)) {
-    throw "Cinema mark is missing: $markPath"
+    throw "Brand artwork is missing: $markPath"
 }
 
 $mark = [System.Drawing.Image]::FromFile($markPath)
 try {
+    Save-ResizedMark -Mark $mark -Width 768 -Height 768 `
+        -OutputPath (Join-Path $resourceRoot 'drawable-nodpi\ic_cinema_mark.png')
+
     $bannerSizes = [ordered]@{
         mdpi = @(160, 90); hdpi = @(240, 135); xhdpi = @(320, 180)
         xxhdpi = @(480, 270); xxxhdpi = @(640, 360)
@@ -69,7 +76,6 @@ try {
     foreach ($density in $bannerSizes.Keys) {
         $size = $bannerSizes[$density]
         Save-ResizedMark -Mark $mark -Width $size[0] -Height $size[1] `
-            -BlackBackground $true `
             -OutputPath (Join-Path $resourceRoot "mipmap-$density\tv_banner.png")
     }
 
@@ -79,7 +85,6 @@ try {
     foreach ($density in $launcherSizes.Keys) {
         $size = $launcherSizes[$density]
         Save-ResizedMark -Mark $mark -Width $size -Height $size `
-            -BlackBackground $false `
             -OutputPath (Join-Path $resourceRoot "mipmap-$density\ic_launcher.png")
     }
 
@@ -89,7 +94,6 @@ try {
     foreach ($density in $foregroundSizes.Keys) {
         $size = $foregroundSizes[$density]
         Save-ResizedMark -Mark $mark -Width $size -Height $size `
-            -BlackBackground $false `
             -OutputPath (Join-Path $resourceRoot "drawable-$density\ic_launcher_foreground_atv.png")
     }
 }
@@ -97,4 +101,4 @@ finally {
     $mark.Dispose()
 }
 
-Write-Host "Generated cinema-mark Android TV banner and launcher icons under $resourceRoot"
+Write-Host "Generated Android TV branding from logo_example.jpeg under $resourceRoot"

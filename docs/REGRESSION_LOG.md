@@ -1434,7 +1434,7 @@ C-002 нельзя переименовывать в B-002 и помечать b
 
 ### R-048 — D-pad прокручивал фильмы без переноса рамки фокуса
 
-- Статус: Resolved in source; hardware verification pending.
+- Статус: Resolved; emulator verified.
 - Обнаружено: 1 декабря 2026 года по пользовательскому скриншоту и проверке каталога.
 - Affected version/commit: redesign source `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`;
   опубликованный `0.6.3/code23` новый redesign не содержит.
@@ -1480,24 +1480,88 @@ C-002 нельзя переименовывать в B-002 и помечать b
 - Исправление: focused checked thumb использует приглушённый красный, track остаётся белым;
   unchecked thumb/track также контрастны.
 - Protective test: Compose AndroidTest компилируется; colors проверены resource/compiler path.
-- Runtime verification: TV/ADB не использовались.
+- Runtime verification: Android TV API 35 emulator отрисовал switch controls;
+  точная focus/toggle color acceptance на реальном TV pending.
 - Rollback point: `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`.
 
 ### R-051 — Первая карточка Настроек заходила под заголовок
 
-- Статус: Resolved in source; hardware verification pending.
+- Статус: Resolved; emulator verified.
 - Обнаружено: 1 декабря 2026 года по пользовательскому скриншоту.
 - Affected version/commit: текущий redesign working tree.
 - Last-known-good version/commit/tag: неизвестен для новой компоновки Настроек.
-- Причина: initial account focus запрашивался до стабильной layout, а heading и карточка
-  были разными lazy-items; bring-into-view мог отдельно поднять heading под `TvSectionTitle`.
-- Исправление: heading и карточка объединены в один lazy-item с `10 dp` сверху; initial focus
-  запрашивается после двух Compose frames и повторяется только при неудаче.
+- Причина: account heading и карточка оставались внутри `LazyColumn`; TV bring-into-view
+  центрировал позднее сфокусированную кнопку и прокручивал весь первый блок за верхнюю границу.
+- Исправление: heading и карточка остаются одним первым lazy-item; после initial focus и
+  завершения bring-into-view список один раз возвращается к item `0`. Последующая ручная
+  прокрутка не блокируется.
 - Protective test: Settings Compose tests и Android test APK компилируются; точная geometry
   требует TV/эмулятор screenshot.
-- Runtime verification: TV/ADB не использовались.
+- Runtime verification: Android TV API 35 emulator показал account block при входе;
+  после восьми D-pad Down он прокрутился вместе со списком. Реальный TV pending.
 - Rollback point: текущий `HEAD` до working-tree правки; published `0.6.3/code23` не является
   baseline redesign.
+
+### R-052 — Невалидное ручное зеркало завершало приложение
+
+- Статус: Resolved in source; emulator verification pending.
+- Обнаружено: 1 декабря 2026 года по logcat владельца.
+- Affected version/commit: working tree после добавления удаления зеркал.
+- Last-known-good version/commit/tag: функция ручного добавления существовала ранее, точный
+  commit без crash не установлен.
+- Причина: UI проверял только форму HTTPS URI, но не общую public-origin policy; `localhost`,
+  IP и другие запрещённые hosts доходили до suspend DataStore callback, где необработанный
+  `InvalidMirrorUrlException` отменял main coroutine и завершал процесс.
+- Исправление: диалог использует `MirrorUrlNormalizer`; composition root повторно валидирует
+  origin до coroutine и перехватывает storage/runtime ошибки.
+- Protective test: `SettingsMirrorInputTest` проверяет public domain, localhost, IP и path.
+- Runtime verification: ожидает повторной установки debug APK на emulator; TV не используется.
+- Rollback point: текущий `HEAD` до working-tree правки.
+
+### R-053 — После установки эмулятор считал запуск приложения зависшим
+
+- Статус: Resolved; emulator verified.
+- Обнаружено: 1 декабря 2026 года при установке debug APK на Android TV API 35 emulator.
+- Affected version/commit: current working tree; особенно заметно без AOT/profile artifacts.
+- Last-known-good version/commit/tag: прогретый emulator запускал тот же APK; отдельный app
+  baseline не установлен.
+- Причина: `KinogoApplication.onCreate` синхронно инициализировал WebView provider только
+  ради debug-флага до первого Activity frame. На непрогретом emulator это вместе с class
+  verification блокировало main thread и давало input-dispatch ANR.
+- Исправление: eager WebView debug initialization удалена; пользовательский WebView-flow
+  ранее уже удалён, playback adapters не зависят от этого флага.
+- Protective test: clean canonical build и повторный emulator cold launch.
+- Runtime verification: final debug APK установлен обычным `adb install -r` на Android TV
+  API 35 emulator; cold `MainActivity` launch — 5,551 с, crash/ANR в logcat нет. Реальный TV pending.
+- Rollback point: текущий `HEAD` до working-tree правки.
+
+### R-054 — Озвучки pre-play selector остались в одной строке
+
+- Статус: Resolved in source; TV playback verification pending.
+- Обнаружено: 1 декабря 2026 года по отчёту владельца.
+- Affected version/commit: current redesign working tree.
+- Last-known-good version/commit/tag: точный commit не установлен.
+- Причина: HUD уже использовал сетку, но отдельный `PlaybackSourceSelectionScreen`
+  продолжал вызывать общий горизонтальный `SelectorOptionsRow`.
+- Исправление: selector показывает только озвучку/качество; озвучка использует три
+  колонки и до трёх увеличенных видимых строк; source/season/episode не дублируются.
+- Protective test: canonical build compiles Compose grid; exact D-pad geometry requires TV.
+- Runtime verification: TV/ADB playback flow не использовался.
+- Rollback point: текущий `HEAD` до working-tree правки.
+
+### R-055 — Native player использовал фиолетовый Material accent
+
+- Статус: Resolved in source; TV playback verification pending.
+- Обнаружено: 1 декабря 2026 года по отчёту владельца.
+- Affected version/commit: current redesign working tree.
+- Last-known-good version/commit/tag: точный commit не установлен.
+- Причина: `TvPlayerScreen` вызывался в composition root вне `KinogoTvTheme`, поэтому
+  `MaterialTheme.colorScheme.primary` брал default Material purple.
+- Исправление: fullscreen native player обёрнут в общую красную TV-тему с
+  сохранением high-contrast preference.
+- Protective test: canonical Compose build/lint PASS.
+- Runtime verification: требует media plan и проверку на TV; в этой сессии не выполнялась.
+- Rollback point: текущий `HEAD` до working-tree правки.
 
 ## Шаблон новой записи
 

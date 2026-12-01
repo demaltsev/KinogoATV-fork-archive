@@ -167,8 +167,8 @@ evidence указан в `PROJECT_STATE.md`.
   подтверждает minimum-SDK Compose/D-pad contracts в emulator, но не заменяет реальный TV.
 
 - Native Android TV shell и launcher tile.
-- Детерминированный TV branding с красно-чёрным cinema mark для rail, TV banner, legacy и
-  adaptive launcher assets; rail-иконка нефокусируемая.
+- Детерминированный TV branding из `logo_example.jpeg` для rail, TV banner, legacy и adaptive
+  launcher assets; rail-иконка нефокусируемая.
 - Edge-to-edge black/red каркас, 64 dp icon-only rail и общая poster card.
 - Главная без hero и дублирующей истории: единая шестиколоночная grid и xSort-управление.
 - Объединённый category dropdown фильмов/сериалов; каталог по умолчанию открывает `Новинки`.

@@ -12,8 +12,11 @@ resource compiler/lint. Реальная геометрия и key repeat на T
 `KinogoTvInitialFocusTest` дополнительно фиксирует, что декоративная иконка над rail не
 входит в D-pad focus graph и не открывает About.
 Обязательный `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest` прошёл за
-1 мин 38 с, 88 suites / 474 tests,
-lint 0 errors / 16 version-only advisories.
+1 мин 13 с, 89 suites / 475 tests,
+lint 0 errors / 26 advisories. Debug APK установлен на Android TV API 35 emulator
+обычным `adb install -r`; final cold start — 5,551 с без crash/ANR. При входе в
+Настройки account block виден, а после восьми D-pad Down он прокручен за
+верхнюю границу. Реальный TV и playback selector не запускались.
 
 Автоматические guards покрывают точный порядок rail, focus общей Home/Catalog grid,
 persisted tombstone удалённого зеркала и явное восстановление ручным добавлением,

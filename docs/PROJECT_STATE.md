@@ -8,12 +8,13 @@ Rollback point перед изменениями: `77193f751e3847f99bea6d16372e0
 (`0.6.3/code23`). Версия приложения и опубликованный release не менялись.
 
 Текущий working tree переводит UI на чёрно-красную TV-тему с icon-only rail и едиными
-постерами. Красно-чёрный cinema mark используется в rail, legacy/adaptive launcher и TV
-banner; rail-иконка декоративная и нефокусируемая. Главная возвращена к общей шестиколоночной сетке;
+постерами. Корневой `logo_example.jpeg` используется в rail, legacy/adaptive launcher и TV banner;
+rail-иконка декоративная и нефокусируемая. Главная возвращена к общей шестиколоночной сетке;
 экспериментальные ленты `Топ за 3 дня` и `Новинки` удалены, прежние filters/xSort,
 bookmarks, history и settings сохранены. Пользовательский выбор provider WebView удалён: selector запускает только
-подготовленный native Media3 plan. Выбор озвучки имеет три столбца и детерминированную
-четырёхстороннюю D-pad-навигацию.
+подготовленный native Media3 plan. Pre-play selector показывает только озвучку в сетке 3×3 и
+качество; source/season/episode выбираются автоматически. Native player наследует
+красную `KinogoTvTheme`, а не default Material purple.
 
 После пользовательской проверки исправлен R-048: общая poster grid синхронно передаёт
 фокус уже видимой соседней карточке и не даёт key repeat отменить offscreen-переход; поэтому
@@ -39,14 +40,17 @@ voiceover, subtitle, season и episode. Retryable connection/timeout и HTTP 408
 fresh-source recovery; экран не закрывается автоматически.
 
 Canonical `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --no-daemon
---max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 38 с**:
-**88 suites / 474 tests**, 0 failures/errors/skips; lint **0 errors / 16 version-only
-advisories**; debug и test APK собраны. Exact debug APK: **47 896 093 bytes**, SHA-256
-`0144C60DCD463255D6BF75E47C20BBE920EAEE456D68A6A624B1B4014D20EEE1`.
+--max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 13 с**:
+**89 suites / 475 tests**, 0 failures/errors/skips; lint **0 errors / 26 advisories**;
+debug и test APK собраны. Exact debug APK: **50 174 087 bytes**, SHA-256
+`59E4371E2647BD31A26720A8E1877C29ADCB166F339D4B99363B761B6CD2DFFF`.
 Это debug-key artifact, он не обновит stable-signed установку.
 
-Реальный TV, ADB и instrumentation не запускались. Поэтому geometry/focus на конкретном
-телевизоре, реальные Media3 throughput events, seamless manifest track switch, OEM decoder
+На Android TV API 35 emulator обычный `adb install -r` прошёл без `-t`, cold start
+открыл `MainActivity` за 5,551 с без crash/ANR. Новый logo виден в rail;
+Настройки показали account block при входе, а после восьми Down он уехал
+за верхнюю границу вместе со списком. Реальный TV и playback selector не проверялись,
+поэтому geometry/focus на телевизоре, реальные Media3 throughput events, seamless manifest track switch, OEM decoder
 recovery и media keys остаются **PENDING hardware verification**; новый known-good runtime
 baseline не назначен.
 
@@ -391,7 +395,7 @@ Rollback APK допустим только с совместимой подпи�
 
 | Подсистема | Статус | Реализованный контракт / evidence |
 | --- | --- | --- |
-| Запуск | C-013 source/build PASS; C-012 KIVI smoke | Android TV 14: последний hardware cold launch C-012 открыл `MainActivity`; C-013 TV pending |
+| Запуск | Working tree emulator PASS; C-012 KIVI smoke | API 35 emulator cold launch 5,551 s без crash/ANR; реальный TV pending |
 | Android TV launcher | C-013 exact APK/publication PASS; C-012 KIVI | Code 21 package/API/signer verified; последняя install-r проверка была `0.5.5 → 0.6.0` |
 | Навигация | History/Search non-first verified | Player → Details → source destination прошёл; вторая History card и второй Search result восстановили exact focus |
 | Главная | Работает; все 7 sorts прошли TV smoke | Без hero/history/title; live xSort, минимум 18 уникальных карточек при старте и ранний append |
@@ -407,9 +411,9 @@ Rollback APK допустим только с совместимой подпи�
 | Выбор источника | C-013 inherited source/unit PASS; playback runtime pending | Saved S/E ищется во всех свежих source/voice branches; position не переносится на другую unit |
 | Нативный плеер | C-013 source/unit/release PASS; playback hardware **PENDING** | Explicit end/activation and zero guard verified in code; hardware resume/natural-end/source-refresh pending |
 | Web fallback | C-007 launch/Back smoke passed; resume pending | D-pad выбрал original Cinemar WebView, fullscreen открылся и Back вернул Details → History; actual playlist/position reopen не доказан |
-| Настройки | C-010 source/unit PASS; runtime pending | Async update/mirror/account controls сохраняют focusable node; update action имеет Compose focus test |
+| Настройки | Working tree emulator PASS | Account block виден при входе и прокручивается вместе со списком; public-origin validation покрыта unit test |
 | Обновления | C-014 source/unit/Release/public client/APK PASS; in-app runtime **PENDING** | GitHub latest stable numeric x.y.z, без update manifests/expiry; SHA/package/version/code/прежний signer обязательны |
-| Иконка | Working tree source/build PASS; TV pending | Красно-чёрный cinema mark в rail, legacy/adaptive launcher и TV banner; rail image нефокусируемое |
+| Иконка | Working tree build/emulator PASS | `logo_example.jpeg` в rail, legacy/adaptive launcher и TV banner; aspect ratio сохранён central crop |
 | CI | C-014 local/PR/main PASS | Canonical 91 suite / 483 tests, lint 0 errors; PR/main CI 37652540409/37653793848; удалён setup-android tools, Pages workflow удалён |
 
 ## Проверка C-013
