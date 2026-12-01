@@ -64,7 +64,7 @@ fun AboutDialog(
             Surface(
                 modifier = Modifier.width(780.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF172A33),
+                color = Color(0xFF141414),
                 border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                 shadowElevation = 30.dp,
             ) {
@@ -88,7 +88,7 @@ fun AboutDialog(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
-                            text = "KinogoATV",
+                            text = "Кинотеатр",
                             color = Color.White,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Black,
@@ -111,7 +111,7 @@ fun AboutDialog(
                         )
                         Text(
                             text = "donate.stream/donate_6a60559cd9e35",
-                            color = Color(0xFF8FEAE6),
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 11.sp,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {

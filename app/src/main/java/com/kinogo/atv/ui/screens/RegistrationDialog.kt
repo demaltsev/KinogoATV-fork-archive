@@ -121,7 +121,7 @@ fun RegistrationDialog(
             Surface(
                 modifier = Modifier.width(840.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF172A33),
+                color = Color(0xFF141414),
                 border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                 shadowElevation = 30.dp,
             ) {
@@ -344,8 +344,8 @@ private fun RegistrationRules(
                 }
                 .focusable(),
             shape = RoundedCornerShape(10.dp),
-            color = Color(0xFF0E1A20),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF617E89)),
+            color = Color(0xFF101010),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF4A4A4A)),
         ) {
             Text(
                 text = rulesText.ifBlank { "Правила сайта не содержат текстового описания." },
@@ -423,10 +423,10 @@ private fun RegistrationField(
             modifier = (focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
                 .fillMaxWidth()
                 .height(46.dp)
-                .background(Color(0xFF0E1A20), RoundedCornerShape(9.dp))
+                .background(Color(0xFF101010), RoundedCornerShape(9.dp))
                 .border(
                     width = if (focused) 3.dp else 1.dp,
-                    color = if (focused) Color.White else Color(0xFF617E89),
+                    color = if (focused) Color.White else Color(0xFF4A4A4A),
                     shape = RoundedCornerShape(9.dp),
                 )
                 .onFocusChanged { focused = it.isFocused }
@@ -508,10 +508,10 @@ private fun ConsentRow(
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         shape = RoundedCornerShape(10.dp),
-        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF253C47),
+        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF181818),
         border = androidx.compose.foundation.BorderStroke(
             if (focused) 3.dp else 1.dp,
-            if (focused) Color.White else Color(0xFF617E89),
+            if (focused) Color.White else Color(0xFF4A4A4A),
         ),
     ) {
         Row(

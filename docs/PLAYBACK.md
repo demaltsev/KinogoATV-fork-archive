@@ -1,11 +1,11 @@
 # Архитектура воспроизведения
 
-Последнее обновление: **30 сентября 2026 года**.
+Последнее обновление: **1 декабря 2026 года**.
 
 ## Принцип
 
-Нативный Media3-плеер — основной путь. Provider WebView — отдельный явный fallback, а не
-оболочка приложения и не скрытая автоматическая подмена.
+Нативный Media3-плеер — единственный пользовательский путь. Provider documents и сохранённый
+изолированный WebView-код не становятся пользовательским выбором и не подменяют native launch.
 
 Playback layer отделён от каталога: каталог сообщает stable content identity и fresh page
 candidates, а provider adapter возвращает унифицированный `PlaybackMediaPlan`.
@@ -24,15 +24,11 @@ flowchart TD
     F --> I["PlaybackMediaPlan"]
     G --> I
     H --> I
-    D --> J["Validated Web fallback"]
     E --> K["Optional official gateway if page yielded nothing"]
     K --> F
     K --> G
-    K --> J
     I --> L["TV selection screen"]
-    J --> L
     L --> M["TvPlayerScreen / Media3"]
-    L --> N["Explicit ProviderEmbedPlayerScreen"]
     M --> O["Lazy Cinemar grant for selected local reference"]
 ```
 
@@ -90,10 +86,11 @@ redirect и transport retry запрещены; один исход попытк
 - поддерживает HLS/DASH/file и subtitles;
 - отвергает remote playlist scripts, blocked/DRM-like и unsafe destinations.
 
-### Web fallback
+### Изолированный provider WebView
 
-Если native plan построить нельзя, но iframe document прошёл exact-origin/public-DNS
-boundary, пользователь может явно открыть provider-only fullscreen WebView.
+Код provider-only fullscreen WebView сохраняет прежнюю exact-origin/public-DNS boundary для
+совместимости и диагностики, но текущий launch flow его не предлагает. Если native plan
+построить нельзя, пользователь получает явную ошибку подготовки с повтором/возвратом.
 
 Web fallback:
 
@@ -165,9 +162,9 @@ optional preferred audio track
 
 ## Выбор до запуска
 
-После подготовки открывается `PlaybackSourceSelectionScreen`. Он показывает фактический
-набор source/voice/season/episode/quality. Сохранённый checkpoint и global preferences
-используются как начальный compatible selection.
+После подготовки native plan открывается `PlaybackSourceSelectionScreen`. Он показывает
+фактический набор source/voice/season/episode/quality; web options отсутствуют. Сохранённый
+checkpoint и global preferences используются как начальный compatible selection.
 
 Карточка details не показывает пустую speculative секцию вариантов. Реальный выбор появляется
 только после свежего discovery.
@@ -221,16 +218,42 @@ Media3 `PlayerView` выводит видео без стандартного co
 - season, voiceover, quality и subtitles selectors;
 - нижняя episode row для series.
 
-HUD полупрозрачный и полноэкранное видео остаётся видимым.
-Выбор provider source и native/Web route происходит в `PlaybackSourceSelectionScreen`
-до создания playback session. Native HUD не дублирует кнопки `Источник` и
-`Web-плеер`; для их смены после запуска нужно вернуться в Details и снова открыть
-действие `Смотреть`/`Продолжить`.
+HUD полупрозрачный и полноэкранное видео остаётся видимым. Выбор native provider source
+происходит в `PlaybackSourceSelectionScreen` до создания playback session. HUD не дублирует
+источник; для его смены после запуска нужно вернуться в Details и снова открыть действие
+`Смотреть`/`Продолжить`.
+
+Озвучки в HUD открываются в трёхколоночной `LazyVerticalGrid`. Grid восстанавливает focus
+текущей озвучки и явно вычисляет Left/Right/Up/Down, поэтому неполная последняя строка не
+делает wrap и не отдаёт focus случайному элементу.
+
+### Throughput и предупреждение о соединении
+
+`PlaybackConnectionMonitor` получает только `AnalyticsListener.onBandwidthEstimate` от
+реальных media transfers. Последние пять положительных estimates усредняются; отдельный
+speed test не запускается. Короткая буферизация игнорируется. Предупреждение появляется после
+5 секунд sustained buffering, когда rolling throughput ниже 115% bitrate выбранного track,
+либо после 10 секунд sustained buffering, если bitrate/estimate недостаточны для численной
+классификации. В последнем случае UI не показывает выдуманную скорость.
+
+Overlay не закрывает видео, имеет cooldown 30 секунд на buffering event и исчезает после
+3 секунд стабильного playback. Текущее качество берётся из selected Media3 video track,
+а следующий нижний вариант — только из numeric fixed variants и manifest tracks текущей
+playback unit. Lowest quality не получает фиктивной рекомендации. Подтверждение вызывает
+существующий native track/variant switch, который сохраняет position, play state, source,
+voiceover, subtitles, season/episode и перестраивает только необходимый playlist.
+
+Connection timeout/failure и retryable HTTP 408/429/5xx сначала повторяют тот же Media3 item
+с сохранённой позицией через bounded backoff `1/2/4 s`. После трёх попыток действует прежний
+однократный fresh-source recovery. 401/403/404/410, decoder/unsupported format и прочие
+terminal ошибки не называются медленным интернетом и не повторяют устаревший URL.
+После исчерпания recovery плеер остаётся открыт и показывает `Повторить`, `Снизить до …`
+только при наличии более низкого фактического качества и `Вернуться к фильму`.
 
 Отдельной кнопки «Обновить источник» в native HUD нет. Ошибка или обнаруженный stall
 сначала запускают bounded automatic recovery; после исчерпания попытки Back возвращает в
 карточку, где действие «Смотреть» выполняет новый полный discovery. Это не относится к
-изолированному Web fallback, чей provider-specific flow остаётся отдельным.
+изолированному WebView-коду: он не входит в текущий пользовательский launch flow.
 
 ### Buffer target и LoadControl C-008
 
@@ -547,7 +570,7 @@ Acceptance checklist:
 5. Mapping в `PlaybackMediaPlan` и проверка уникальности координат.
 6. Dependent choice tests.
 7. Подключение только в `KinogoPlaybackPreparationService`.
-8. Сохранение явного web fallback.
+8. Сохранение WebView security boundary без добавления пользовательского web-route.
 9. Unit/lint/build.
 10. Реальный TV-тест start/resume/seek/source/episode/media keys.
 

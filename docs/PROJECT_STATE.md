@@ -1,6 +1,38 @@
 # Текущее состояние проекта
 
-Последнее обновление: **30 ноября 2026 года**.
+Последнее обновление: **1 декабря 2026 года**.
+
+## Redesign и устойчивое playback — working tree 2026-12-01
+
+Rollback point перед изменениями: `77193f751e3847f99bea6d16372e06c3a9abe469`
+(`0.6.3/code23`). Версия приложения и опубликованный release не менялись.
+
+Текущий working tree переводит UI на чёрно-красную TV-тему с icon-only rail, едиными
+постерами и безтекстовым cinema mark. Главная содержит ровно две независимые lazy-ленты:
+`Топ за 3 дня` и `Новинки`; прежние filters/xSort, bookmarks, history и settings
+сохранены. Пользовательский выбор provider WebView удалён: selector запускает только
+подготовленный native Media3 plan. Выбор озвучки имеет три столбца и детерминированную
+четырёхстороннюю D-pad-навигацию.
+
+Media3 bandwidth estimates собираются в rolling average без отдельного speed test.
+Предупреждение появляется только после устойчивой буферизации, показывает скорость лишь
+при наличии реального estimate и предлагает ближайшее более низкое фактически доступное качество.
+Переключение использует прежний track/source mechanism и сохраняет position, play intent,
+voiceover, subtitle, season и episode. Retryable connection/timeout и HTTP 408/429/5xx
+получают ограниченный backoff 1/2/4 секунды, после чего остаётся прежний одноразовый
+fresh-source recovery; экран не закрывается автоматически.
+
+Canonical `testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=1
+'-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 36 с**:
+**96 suites / 499 tests**, 0 failures/errors/skips; lint **0 errors / 16 version-only
+advisories**; debug APK собран. Exact debug APK: **48 078 594 bytes**, SHA-256
+`73ECAC7DBD4C119F3A40D63B50332DB6C6792F04A0F939C079FE80FD5A09AD53`.
+Это debug-key artifact, он не обновит stable-signed установку.
+
+Реальный TV, ADB и instrumentation не запускались. Поэтому geometry/focus на конкретном
+телевизоре, реальные Media3 throughput events, seamless manifest track switch, OEM decoder
+recovery и media keys остаются **PENDING hardware verification**; новый known-good runtime
+baseline не назначен.
 
 ## Исправление clean-clone Gradle import — 2026-11-30 / R-046
 
@@ -731,9 +763,9 @@ evidence и не разрешают массовую чистку без про�
   `/api/playlist/load` без cookies/redirect/retry. Session-owned registry не выносит token,
   iframe и media URL в MediaItem/log/persistence. Неизвестный, DRM- или JavaScript-only
   источник нельзя маскировать под Media3.
-- Web fallback остаётся явным выбором пользователя; приложение не переключается в него
-  молча. First-party PlayerJS state и cookies живут только в изолированном WebView profile;
-  это не серверная/межустройственная синхронизация и не native checkpoint.
+- Сохранённый provider WebView не является пользовательским playback route. Он остаётся
+  изолированным совместимым кодом с прежними exact-origin/cookie boundaries; native launch
+  не переключается в него автоматически или по выбору пользователя.
 - Exact playback position хранится локально. С сайтом синхронизируются account bookmarks и
   statuses, но не Media3 checkpoint.
 - Checkpoint writes для активной playback-сессии идут через очередь и принимаются

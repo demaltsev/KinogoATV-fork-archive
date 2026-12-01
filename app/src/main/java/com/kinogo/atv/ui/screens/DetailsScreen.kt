@@ -174,22 +174,12 @@ private fun DetailsHero(
                 min = 390.dp,
             )
             .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(Color(0xFF0B101A), Color(details.accentArgb), Color(0xFF111827)),
-                ),
-            ),
+            .background(Color.Black),
     ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to Color(0xF70A0F18),
-                        0.64f to Color(0xB80A0F18),
-                        1f to Color.Transparent,
-                    ),
-                ),
+                .background(Color.Black),
         )
         Column(
             modifier = Modifier

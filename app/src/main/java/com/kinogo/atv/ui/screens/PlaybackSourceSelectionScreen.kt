@@ -39,53 +39,32 @@ import com.kinogo.atv.ui.components.TvActionButton
 import com.kinogo.atv.ui.components.TvChoiceChip
 import com.kinogo.atv.ui.model.PlaybackSelectionUiModel
 
-/** URL-free description of one explicit provider-owned web alternative. */
-data class PlaybackWebFallbackUiModel(
-    val id: String,
-    val label: String,
-    val providerLabel: String,
-) {
-    init {
-        require(id.isNotBlank())
-        require(label.isNotBlank())
-        require(providerLabel.isNotBlank())
-    }
-}
-
 /**
- * Full-screen D-pad pre-play selector. Short-lived media/embed addresses never enter its state or
- * callbacks: native selection returns stable fields and web selection returns only an opaque id.
+ * Full-screen D-pad native pre-play selector. Short-lived media addresses never enter its state.
  */
 @Composable
 fun PlaybackSourceSelectionScreen(
     title: String,
     requestedSelection: PlaybackSelectionUiModel,
-    mediaPlan: PlaybackMediaPlan?,
-    webFallbacks: List<PlaybackWebFallbackUiModel>,
+    mediaPlan: PlaybackMediaPlan,
     resumePositionMs: Long,
     onNativeSelected: (sourceId: String, selection: PlaybackSelectionUiModel) -> Unit,
-    onWebSelected: (fallbackId: String, selection: PlaybackSelectionUiModel) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     highContrast: Boolean = false,
 ) {
-    require(mediaPlan != null || webFallbacks.isNotEmpty())
-    require(webFallbacks.map(PlaybackWebFallbackUiModel::id).distinct().size == webFallbacks.size)
     BackHandler(onBack = onBack)
 
     var nativeState by remember(mediaPlan, requestedSelection) {
         mutableStateOf(
-            mediaPlan?.let {
-                PlaybackSourceSelectionModel.initial(
-                    plan = it,
-                    requested = requestedSelection,
-                )
-            },
+            PlaybackSourceSelectionModel.initial(
+                plan = mediaPlan,
+                requested = requestedSelection,
+            ),
         )
     }
-    val primaryFocus = remember(mediaPlan, webFallbacks) { FocusRequester() }
-    val effectiveSelection = nativeState?.toPlaybackSelection(requestedSelection)
-        ?: requestedSelection
+    val primaryFocus = remember(mediaPlan) { FocusRequester() }
+    val effectiveSelection = nativeState.toPlaybackSelection(requestedSelection)
     val mayContinue = shouldContinueFromPlaybackSelector(
         requestedSelection = requestedSelection,
         effectiveSelection = effectiveSelection,
@@ -93,7 +72,7 @@ fun PlaybackSourceSelectionScreen(
     )
     val launchSelection = effectiveSelection.copy(resume = mayContinue)
 
-    LaunchedEffect(mediaPlan, webFallbacks) {
+    LaunchedEffect(mediaPlan) {
         runCatching { primaryFocus.requestFocus() }
     }
 
@@ -101,15 +80,7 @@ fun PlaybackSourceSelectionScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF101A20),
-                            Color(0xFF1C3641),
-                            Color(0xFF132831),
-                        ),
-                    ),
-                ),
+                .background(Color.Black),
         ) {
             Column(
                 modifier = Modifier
@@ -128,9 +99,8 @@ fun PlaybackSourceSelectionScreen(
                     contentPadding = PaddingValues(bottom = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                val plan = mediaPlan
-                val state = nativeState
-                if (plan != null && state != null) {
+                    val plan = mediaPlan
+                    val state = nativeState
                     item(key = "native-heading") {
                         SelectorSectionHeading(
                             title = "Нативный плеер",
@@ -219,71 +189,32 @@ fun PlaybackSourceSelectionScreen(
                     }
                 }
 
-                if (webFallbacks.isNotEmpty()) {
-                    item(key = "web-heading") {
-                        SelectorSectionHeading(
-                            title = "Оригинальный web-плеер",
-                            description = "Альтернатива для несовместимых источников",
-                        )
-                    }
-                    item(key = "web-options") {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        ) {
-                            items(
-                                items = webFallbacks,
-                                key = PlaybackWebFallbackUiModel::id,
-                            ) { fallback ->
-                                val focusModifier = if (mediaPlan == null &&
-                                    fallback.id == webFallbacks.first().id
-                                ) {
-                                    Modifier.focusRequester(primaryFocus)
-                                } else {
-                                    Modifier
-                                }
-                                TvActionButton(
-                                    text = "${fallback.label} · ${fallback.providerLabel}",
-                                    onClick = {
-                                        onWebSelected(fallback.id, launchSelection)
-                                    },
-                                    modifier = focusModifier,
-                                    leadingMark = "↗",
-                                )
-                            }
-                        }
-                    }
-                }
-                }
-
-                if (mediaPlan != null && nativeState != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Выбор можно изменить во время просмотра",
-                            color = Color(0xFFB7C8CF),
-                            fontSize = 12.sp,
-                        )
-                        TvActionButton(
-                            text = if (mayContinue) {
-                                "Продолжить · ${formatPlaybackPosition(resumePositionMs)}"
-                            } else {
-                                "Смотреть"
-                            },
-                            onClick = {
-                                onNativeSelected(
-                                    requireNotNull(nativeState).sourceId,
-                                    launchSelection,
-                                )
-                            },
-                            modifier = Modifier.focusRequester(primaryFocus),
-                            primary = true,
-                            leadingMark = "▶",
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Выбор можно изменить во время просмотра",
+                        color = Color(0xFFB7C8CF),
+                        fontSize = 12.sp,
+                    )
+                    TvActionButton(
+                        text = if (mayContinue) {
+                            "Продолжить · ${formatPlaybackPosition(resumePositionMs)}"
+                        } else {
+                            "Смотреть"
+                        },
+                        onClick = {
+                            onNativeSelected(
+                                nativeState.sourceId,
+                                launchSelection,
+                            )
+                        },
+                        modifier = Modifier.focusRequester(primaryFocus),
+                        primary = true,
+                        leadingMark = "▶",
+                    )
                 }
             }
         }
@@ -349,7 +280,7 @@ private fun SelectorSectionHeading(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xB3162538),
+        color = Color(0xD9000000),
     ) {
         Row(
             modifier = Modifier

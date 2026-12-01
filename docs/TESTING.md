@@ -2,6 +2,17 @@
 
 Последнее обновление: **1 декабря 2026 года**.
 
+## Redesign / playback network acceptance — 2026-12-01
+
+Автоматические guards покрывают точный порядок rail, отсутствие wrap в horizontal Home row,
+трёхколоночную voiceover grid с неполной последней строкой, rolling throughput threshold,
+выбор следующего реально доступного качества и bounded retry `1/2/4 s`. Canonical evidence
+записывается в `PROJECT_STATE.md` после полного `testDebugUnitTest lintDebug assembleDebug`.
+
+Compose/unit/build не доказывают D-pad geometry, фактический bandwidth estimate конкретного
+потока, seamless manifest-track switch или recovery OEM Media3 на телевизоре. ADB и установка
+APK без отдельного разрешения владельца запрещены; эти сценарии отмечаются PENDING.
+
 ## Android TV emulator host crash — R-047
 
 На macOS 15.6.1 arm64 Android Emulator 36.4.9 завершал весь `Television_1080p` с

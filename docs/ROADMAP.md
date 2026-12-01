@@ -135,8 +135,8 @@ S1E1 «Галактики» после reboot, владелец подтверд
 - Реализовать визуальный countdown следующей серии с Cancel/Play now.
 - После TV evidence решить, нужен ли второй provider failover поверх реализованной одной
   fresh-source попытки; не увеличивать лимит без loop guards.
-- Не возвращать Web/source route в native HUD; provider-specific Web capabilities остаются
-  в изолированном fullscreen fallback, выбранном до запуска.
+- Не возвращать Web/source route в native HUD или selector; provider WebView остаётся только
+  изолированным compatibility-кодом вне текущего launch flow.
 - Добавить subtitle style и playback speed только после стабилизации основного HUD.
 
 ### Архитектура и качество
@@ -169,16 +169,17 @@ evidence указан в `PROJECT_STATE.md`.
   подтверждает minimum-SDK Compose/D-pad contracts в emulator, но не заменяет реальный TV.
 
 - Native Android TV shell и launcher tile.
-- Детерминированный TV branding с одобренной официальной иконкой, надписями
-  `KINOGO / for Android TV` и `ATV` launcher badge.
-- Edge-to-edge steel/cyan каркас, фиксированный rail и общая шестиколоночная poster grid.
-- Главная без hero и без дублирующей истории: серверная лента и xSort-управление.
+- Детерминированный TV branding с безтекстовым красно-чёрным cinema mark для rail,
+  TV banner, legacy и adaptive launcher assets.
+- Edge-to-edge black/red каркас, 64 dp icon-only rail и общая poster card.
+- Главная без hero и дублирующей истории: горизонтальные `Топ за 3 дня` / `Новинки` и
+  общее xSort-управление.
 - Объединённый category dropdown фильмов/сериалов; каталог по умолчанию открывает `Новинки`.
 - Серверные xSort dropdown сортировки/подборки/года/страны и отдельная кнопка направления;
   все семь видов сортировки и rating ASC/DESC проверены на Главной и в Каталоге.
 - Сессионное xSort-состояние сериализовано и восстанавливается при переключении лент.
-- Независимые Home/Catalog/Search feed states, общая стабильная D-pad grid и динамическая
-  подгрузка следующих страниц во всех трёх лентах.
+- Независимые Home Top/Home New/Catalog/Search feed states, стабильные D-pad row/grid и
+  динамическая подгрузка следующих страниц.
 - Общая сетка начинает preload при остатке менее двух загруженных строк; Главная при старте
   набирает минимум 18 уникальных карточек. Невидимый Catalog warmup удалён, прямой переход
   в Каталог запускает его feed.
@@ -203,7 +204,10 @@ evidence указан в `PROJECT_STATE.md`.
 - Native Media3 player and selection matrix; desired quality сохраняется между
   сериями и выбирает exact, затем highest `<=` cap, иначе lowest above cap.
 - Cinemar/Collaps native adapters, включая lazy selected-leaf Cinemar grant через
-  `/api/playlist/load`, direct media и explicit provider Web fallback.
+  `/api/playlist/load` и direct media; пользовательский provider Web fallback удалён.
+- Трёхколоночный voiceover drawer с focus restoration и navigation guard неполной строки.
+- Media3 rolling throughput overlay с actual Mbps, actual lower-quality recommendation,
+  30-second cooldown и bounded connection retry `1/2/4 s`; hardware calibration pending.
 - Current authenticated exact-host Cinemar runtime player document отделён от strict
   `/embed/...` discovery; KIVI подтвердил selector и Media3 S2E5 >15 секунд.
 - True Back и exact non-first focus подтверждены на KIVI для второй History card и второго

@@ -65,7 +65,6 @@ import com.kinogo.atv.data.playback.PlaybackPreparationRequest
 import com.kinogo.atv.data.playback.PlaybackPreparationResult
 import com.kinogo.atv.data.playback.PlaybackSourceRequest
 import com.kinogo.atv.data.playback.PlaybackSourceResolution
-import com.kinogo.atv.data.playback.ResolvedPlaybackEmbed
 import com.kinogo.atv.data.search.SearchHistoryCollection
 import com.kinogo.atv.data.search.SearchHistoryStore
 import com.kinogo.atv.data.settings.TvPreferencesStore
@@ -81,6 +80,7 @@ import com.kinogo.atv.domain.CatalogItem
 import com.kinogo.atv.domain.CatalogBrowseFilters
 import com.kinogo.atv.domain.CatalogCategory
 import com.kinogo.atv.domain.CatalogControls
+import com.kinogo.atv.domain.CatalogDefaultSort
 import com.kinogo.atv.domain.CatalogQuery
 import com.kinogo.atv.domain.ContentDetails
 import com.kinogo.atv.domain.LibraryFilter
@@ -95,7 +95,6 @@ import com.kinogo.atv.player.ui.TvPlayerScreen
 import com.kinogo.atv.player.ui.PlaybackCheckpoint
 import com.kinogo.atv.player.ui.PlaybackSourceRefreshRequest
 import com.kinogo.atv.player.ui.PlaybackSourceRefreshUnitKey
-import com.kinogo.atv.player.web.ProviderEmbedPlayerScreen
 import com.kinogo.atv.ui.KinogoTvApp
 import com.kinogo.atv.ui.components.PosterGridColumnCount
 import com.kinogo.atv.ui.mapper.toDetailsUiModel
@@ -120,7 +119,6 @@ import com.kinogo.atv.ui.model.withPreferences
 import com.kinogo.atv.ui.screens.PlaybackPreparationScreen
 import com.kinogo.atv.ui.screens.PlaybackSourceSelectionModel
 import com.kinogo.atv.ui.screens.PlaybackSourceSelectionScreen
-import com.kinogo.atv.ui.screens.PlaybackWebFallbackUiModel
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.CancellationException
@@ -202,7 +200,6 @@ private data class ActivePlaybackSession(
     val generation: Long,
     val selection: PlaybackSelectionUiModel,
     val mediaPlan: PlaybackMediaPlan,
-    val webFallbacks: List<ResolvedPlaybackEmbed> = emptyList(),
     val automaticSourceRefreshAttempts: Set<PlaybackSourceRefreshUnitKey> = emptySet(),
 )
 
@@ -271,16 +268,11 @@ internal fun ParsedContentPage.toPlaybackDetailsUiModel(): DetailsUiModel {
  */
 internal fun DetailsUiModel.withPreparedPlaybackAvailability(
     nativePlanReady: Boolean,
-    webFallbackReady: Boolean,
 ): DetailsUiModel {
-    if (!nativePlanReady && !webFallbackReady) return this
+    if (!nativePlanReady) return this
     return copy(
         playbackAvailable = true,
-        statusMessage = if (nativePlanReady) {
-            "Нативный источник готов к воспроизведению"
-        } else {
-            "Доступен оригинальный web-плеер"
-        },
+        statusMessage = "Нативный источник готов к воспроизведению",
     )
 }
 
@@ -306,11 +298,6 @@ internal fun DetailsUiModel.withPlaybackPreparationFailure(): DetailsUiModel =
         this
     }
 
-private data class ActiveEmbeddedPlaybackSession(
-    val selection: PlaybackSelectionUiModel,
-    val source: ResolvedPlaybackEmbed,
-)
-
 private data class PlaybackLaunchUiState(
     val request: PlaybackSelectionUiModel,
     val title: String,
@@ -322,23 +309,22 @@ private data class PlaybackLaunchUiState(
 private data class PendingPlaybackSelectionSession(
     val title: String,
     val selection: PlaybackSelectionUiModel,
-    val mediaPlan: PlaybackMediaPlan?,
-    val webFallbacks: List<ResolvedPlaybackEmbed>,
+    val mediaPlan: PlaybackMediaPlan,
     val initialPositionMs: Long,
 ) {
     init {
-        require(mediaPlan != null || webFallbacks.isNotEmpty())
         require(initialPositionMs >= 0L)
     }
 
     override fun toString(): String =
         "PendingPlaybackSelectionSession(" +
             "title=$title, selection=$selection, mediaPlan=$mediaPlan, " +
-            "webFallbacks=<redacted>, initialPositionMs=$initialPositionMs)"
+            "initialPositionMs=$initialPositionMs)"
 }
 
 private enum class CatalogFeedKind {
-    HOME,
+    HOME_TOP,
+    HOME_NEW,
     CATALOG,
     SEARCH,
 }
@@ -446,9 +432,6 @@ fun KinogoAppRoot() {
     val checkpointWriteScope = remember(application) {
         application.playbackCheckpointWriteScope
     }
-    var activeEmbeddedPlayback by remember {
-        mutableStateOf<ActiveEmbeddedPlaybackSession?>(null)
-    }
     var playbackInitialPositionMs by remember { mutableLongStateOf(0L) }
     var playbackLaunchGeneration by remember { mutableLongStateOf(0L) }
     var playbackLaunchUi by remember { mutableStateOf<PlaybackLaunchUiState?>(null) }
@@ -468,7 +451,20 @@ fun KinogoAppRoot() {
     var historyFocusedItemId by remember { mutableStateOf<String?>(null) }
     var bookmarksFilter by remember { mutableStateOf(LibraryFilter.ALL) }
     var homeFeed by remember {
-        mutableStateOf(CatalogFeedState(query = CatalogQuery()))
+        mutableStateOf(
+            CatalogFeedState(
+                query = CatalogQuery(
+                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
+                ),
+            ),
+        )
+    }
+    var homeNewFeed by remember {
+        mutableStateOf(
+            CatalogFeedState(
+                query = CatalogQuery(category = CatalogCategory.NEW_RELEASES),
+            ),
+        )
     }
     var catalogFeed by remember {
         mutableStateOf(
@@ -497,6 +493,7 @@ fun KinogoAppRoot() {
     fun knownCatalogItems(): List<CatalogItem> =
         (
             homeFeed.items +
+                homeNewFeed.items +
                 catalogFeed.items +
                 searchFeed.items +
                 libraryRecords.map { it.item } +
@@ -554,14 +551,16 @@ fun KinogoAppRoot() {
     }
 
     fun currentFeed(kind: CatalogFeedKind): CatalogFeedState = when (kind) {
-        CatalogFeedKind.HOME -> homeFeed
+        CatalogFeedKind.HOME_TOP -> homeFeed
+        CatalogFeedKind.HOME_NEW -> homeNewFeed
         CatalogFeedKind.CATALOG -> catalogFeed
         CatalogFeedKind.SEARCH -> searchFeed
     }
 
     fun setFeed(kind: CatalogFeedKind, value: CatalogFeedState) {
         when (kind) {
-            CatalogFeedKind.HOME -> homeFeed = value
+            CatalogFeedKind.HOME_TOP -> homeFeed = value
+            CatalogFeedKind.HOME_NEW -> homeNewFeed = value
             CatalogFeedKind.CATALOG -> catalogFeed = value
             CatalogFeedKind.SEARCH -> searchFeed = value
         }
@@ -645,7 +644,7 @@ fun KinogoAppRoot() {
                 )
                 setFeed(kind, updated)
                 if (
-                    kind == CatalogFeedKind.HOME &&
+                    (kind == CatalogFeedKind.HOME_TOP || kind == CatalogFeedKind.HOME_NEW) &&
                     shouldContinueHomeInitialPreload(
                         itemCount = updated.items.size,
                         loadedPage = page,
@@ -796,9 +795,16 @@ fun KinogoAppRoot() {
         if (selectedOrigin == null) {
             val message = "Нет доступного проверенного зеркала"
             homeFeed = CatalogFeedState(
-                query = CatalogQuery(),
+                query = CatalogQuery(
+                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
+                ),
                 error = message,
                 generation = homeFeed.generation + 1L,
+            )
+            homeNewFeed = CatalogFeedState(
+                query = CatalogQuery(category = CatalogCategory.NEW_RELEASES),
+                error = message,
+                generation = homeNewFeed.generation + 1L,
             )
             catalogFeed = CatalogFeedState(
                 query = CatalogQuery(category = CatalogCategory.NEW_RELEASES),
@@ -807,15 +813,33 @@ fun KinogoAppRoot() {
             )
         } else {
             val homeQuery = if (mirrorChanged) {
-                CatalogQuery()
+                CatalogQuery(
+                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
+                )
             } else {
-                homeFeed.query ?: CatalogQuery()
+                homeFeed.query ?: CatalogQuery(
+                    filters = CatalogBrowseFilters(defaultSort = CatalogDefaultSort.TOP_3_DAYS),
+                )
             }
             if (mirrorChanged || homeFeed.origin != selectedOrigin || homeFeed.items.isEmpty()) {
                 requestFeedPage(
-                    CatalogFeedKind.HOME,
+                    CatalogFeedKind.HOME_TOP,
                     selectedOrigin,
                     homeQuery,
+                    page = 1,
+                    reset = true,
+                )
+            }
+            val newQuery = if (mirrorChanged) {
+                CatalogQuery(category = CatalogCategory.NEW_RELEASES)
+            } else {
+                homeNewFeed.query ?: CatalogQuery(category = CatalogCategory.NEW_RELEASES)
+            }
+            if (mirrorChanged || homeNewFeed.origin != selectedOrigin || homeNewFeed.items.isEmpty()) {
+                requestFeedPage(
+                    CatalogFeedKind.HOME_NEW,
+                    selectedOrigin,
+                    newQuery,
                     page = 1,
                     reset = true,
                 )
@@ -854,6 +878,7 @@ fun KinogoAppRoot() {
         startupError = null
         if (activeMirrorOrigin == null && homeFeed.items.isEmpty()) {
             homeFeed = homeFeed.copy(error = null)
+            homeNewFeed = homeNewFeed.copy(error = null)
             catalogFeed = catalogFeed.copy(error = null)
         }
         mirrorEntries = mirrorRegistry.all()
@@ -883,6 +908,7 @@ fun KinogoAppRoot() {
                 startupError = message
                 if (activeMirrorOrigin == null && homeFeed.items.isEmpty()) {
                     homeFeed = homeFeed.copy(loading = false, error = message)
+                    homeNewFeed = homeNewFeed.copy(loading = false, error = message)
                     catalogFeed = catalogFeed.copy(loading = false, error = message)
                 }
             } finally {
@@ -1196,7 +1222,7 @@ fun KinogoAppRoot() {
                                 actionLabel = "Установить снова",
                             )
                             AppUpdateInstallResult.UnknownSourcesPermissionOpened -> appUpdateUi.copy(
-                                status = "Разрешите установку для KinogoATV, вернитесь и нажмите «Установить»",
+                                status = "Разрешите установку приложения, вернитесь и нажмите «Установить»",
                                 actionLabel = "Установить",
                             )
                         }
@@ -1243,7 +1269,6 @@ fun KinogoAppRoot() {
         }
         fun stopRecoveryBeforePreparation(title: String, errorMessage: String) {
             activePlayback = null
-            activeEmbeddedPlayback = null
             pendingPlaybackSelection = null
             playbackLaunchGeneration++
             playbackLaunchUi = PlaybackLaunchUiState(
@@ -1357,23 +1382,16 @@ fun KinogoAppRoot() {
                 val plan = nativePlans
                     .takeIf(List<PlaybackMediaPlan>::isNotEmpty)
                     ?.let(NativePlaybackPlanMapper::merge)
-                val webFallbacks = preparedSession?.webFallbacks.orEmpty()
                 liveDetailsById[requested.contentId]?.let { cachedDetails ->
                     liveDetailsById = liveDetailsById + (
                         requested.contentId to cachedDetails.withPreparedPlaybackAvailability(
                             nativePlanReady = plan != null,
-                            webFallbackReady = webFallbacks.isNotEmpty(),
                         )
                     )
                 }
 
-                if (plan == null && webFallbacks.isEmpty()) {
-                    val message = fresh.playerNotice
-                        ?.takeIf(String::isNotBlank)
-                        ?: (prepared as? PlaybackPreparationResult.Unavailable)
-                        ?.userMessage
-                        ?: preparedSession?.notices?.firstOrNull()
-                        ?: "Не найден совместимый источник воспроизведения"
+                if (plan == null) {
+                    val message = "Не найден совместимый нативный источник воспроизведения"
                     if (launchSafety.discardActivePlaybackOnExit) activePlayback = null
                     liveDetailsById[requested.contentId]?.let { cachedDetails ->
                         liveDetailsById = liveDetailsById + (
@@ -1416,10 +1434,7 @@ fun KinogoAppRoot() {
                         Log.w(APP_ROOT_LOG_TAG, "Playback resume state could not be restored", error)
                     }
                 }
-                if (
-                    recovery != null &&
-                    plan != null
-                ) {
+                if (recovery != null) {
                     val normalizedSelection = effectiveSelection.normalizedFor(plan)
                     if (isSamePlaybackUnit(requested, normalizedSelection)) {
                         val recoveredSelection = normalizedSelection.copy(resume = true)
@@ -1432,12 +1447,10 @@ fun KinogoAppRoot() {
                                 plan,
                                 recoveredSourceId,
                             ),
-                            webFallbacks = webFallbacks,
                             automaticSourceRefreshAttempts =
                                 launchSafety.automaticSourceRefreshAttempts,
                         )
                         pendingPlaybackSelection = null
-                        activeEmbeddedPlayback = null
                         playbackLaunchUi = null
                         return@launch
                     }
@@ -1450,11 +1463,9 @@ fun KinogoAppRoot() {
                     // the effective movie/season/episode still matches this reference.
                     selection = effectiveSelection,
                     mediaPlan = plan,
-                    webFallbacks = webFallbacks,
                     initialPositionMs = initialPosition,
                 )
                 activePlayback = null
-                activeEmbeddedPlayback = null
                 playbackLaunchUi = null
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -1584,6 +1595,7 @@ fun KinogoAppRoot() {
 
     val historyCatalogItems = remember(
         homeFeed.items,
+        homeNewFeed.items,
         catalogFeed.items,
         searchFeed.items,
         libraryRecords,
@@ -1591,6 +1603,7 @@ fun KinogoAppRoot() {
     ) {
         (
             homeFeed.items +
+                homeNewFeed.items +
                 catalogFeed.items +
                 searchFeed.items +
                 libraryRecords.map { it.item } +
@@ -1652,6 +1665,11 @@ fun KinogoAppRoot() {
             item.toPosterUiModel().copy(isFavorite = item.id in favoriteIds)
         }
     }
+    val homeNewPosters = remember(homeNewFeed.items, favoriteIds) {
+        homeNewFeed.items.map { item ->
+            item.toPosterUiModel().copy(isFavorite = item.id in favoriteIds)
+        }
+    }
     val catalogPosters = remember(catalogFeed.items, favoriteIds) {
         catalogFeed.items.map { item ->
             item.toPosterUiModel().copy(isFavorite = item.id in favoriteIds)
@@ -1687,7 +1705,6 @@ fun KinogoAppRoot() {
 
     val launchUi = playbackLaunchUi
     val selectorSession = pendingPlaybackSelection
-    val embeddedPlaybackSession = activeEmbeddedPlayback
     val playbackSession = activePlayback
     if (launchUi != null) {
         PlaybackPreparationScreen(
@@ -1709,16 +1726,9 @@ fun KinogoAppRoot() {
             requestedSelection = selectorSession.selection,
             mediaPlan = selectorSession.mediaPlan,
             highContrast = tvPreferences.highContrast,
-            webFallbacks = selectorSession.webFallbacks.map { fallback ->
-                PlaybackWebFallbackUiModel(
-                    id = fallback.id,
-                    label = fallback.label,
-                    providerLabel = fallback.providerId,
-                )
-            },
             resumePositionMs = selectorSession.initialPositionMs,
             onNativeSelected = nativeSelected@{ sourceId, selected ->
-                val plan = selectorSession.mediaPlan ?: return@nativeSelected
+                val plan = selectorSession.mediaPlan
                 playbackInitialPositionMs = if (selected.resume) {
                     selectorSession.initialPositionMs
                 } else {
@@ -1728,42 +1738,13 @@ fun KinogoAppRoot() {
                     generation = ++playbackSessionGeneration,
                     selection = selected,
                     mediaPlan = PlaybackSourceSelectionModel.preferSource(plan, sourceId),
-                    webFallbacks = selectorSession.webFallbacks,
                 )
-                activeEmbeddedPlayback = null
-                pendingPlaybackSelection = null
-            },
-            onWebSelected = webSelected@{ fallbackId, selected ->
-                val fallback = selectorSession.webFallbacks
-                    .firstOrNull { it.id == fallbackId }
-                    ?: return@webSelected
-                activeEmbeddedPlayback = ActiveEmbeddedPlaybackSession(
-                    selection = selected,
-                    source = fallback,
-                )
-                activePlayback = null
                 pendingPlaybackSelection = null
             },
             onBack = {
                 pendingPlaybackSelection = null
                 activePlayback = null
-                activeEmbeddedPlayback = null
             },
-        )
-    } else if (embeddedPlaybackSession != null) {
-        val contentId = embeddedPlaybackSession.selection.contentId
-        val title = knownCatalogItems()
-            .firstOrNull { it.id == contentId }
-            ?.title
-            ?: contentId
-        ProviderEmbedPlayerScreen(
-            source = embeddedPlaybackSession.source,
-            title = title,
-            seekStepSeconds = tvPreferences.seekStepSeconds,
-            onRefreshSourceRequested = {
-                startPlayback(embeddedPlaybackSession.selection.copy(resume = true))
-            },
-            onExit = { activeEmbeddedPlayback = null },
         )
     } else if (playbackSession != null) {
         val playback = playbackSession.selection
@@ -1834,6 +1815,7 @@ fun KinogoAppRoot() {
             initialDestination = currentDestination,
             initialDetailsId = playbackReturnDetailsId,
             homeCatalog = homePosters,
+            homeNewCatalog = homeNewPosters,
             history = historyUi,
             onHistoryMetadataVisibilityChanged = {
                 historyMetadataGeneration += 1
@@ -1857,7 +1839,10 @@ fun KinogoAppRoot() {
             catalogCategory = catalogFeed.query?.category ?: CatalogCategory.NEW_RELEASES,
             catalogFilters = catalogFeed.query?.filters ?: CatalogBrowseFilters(),
             homeHasMore = homeFeed.nextPage != null,
+            homeNewHasMore = homeNewFeed.nextPage != null,
             homeLoading = homeFeed.loading ||
+                (activeMirrorOrigin == null && mirrorCheckInProgress),
+            homeNewLoading = homeNewFeed.loading ||
                 (activeMirrorOrigin == null && mirrorCheckInProgress),
             homeError = if (mirrorCheckInProgress || homeFeed.loading) {
                 null
@@ -1866,6 +1851,11 @@ fun KinogoAppRoot() {
             },
             homeControls = homeFeed.controls,
             homeFilters = homeFeed.query?.filters ?: CatalogBrowseFilters(),
+            homeNewError = if (mirrorCheckInProgress || homeNewFeed.loading) {
+                null
+            } else {
+                startupError ?: homeNewFeed.error
+            },
             catalogStatusLabel = null,
             searchResults = searchPosters,
             searchLoading = searchFeed.loading,
@@ -1918,7 +1908,7 @@ fun KinogoAppRoot() {
                     val query = homeFeed.query ?: CatalogQuery()
                     val reset = homeFeed.nextPage == null
                     requestFeedPage(
-                        kind = CatalogFeedKind.HOME,
+                        kind = CatalogFeedKind.HOME_TOP,
                         origin = origin,
                         query = query,
                         page = if (reset) 1 else homeFeed.nextPage ?: 1,
@@ -1932,7 +1922,7 @@ fun KinogoAppRoot() {
                 val page = homeFeed.nextPage
                 if (origin != null && query != null && page != null) {
                     requestFeedPage(
-                        kind = CatalogFeedKind.HOME,
+                        kind = CatalogFeedKind.HOME_TOP,
                         origin = origin,
                         query = query,
                         page = page,
@@ -1946,13 +1936,53 @@ fun KinogoAppRoot() {
                     homeFocusedItemId = null
                     activeMirrorOrigin?.let { origin ->
                         requestFeedPage(
-                            kind = CatalogFeedKind.HOME,
+                            kind = CatalogFeedKind.HOME_TOP,
                             origin = origin,
                             query = current.copy(filters = filters, page = 1),
                             page = 1,
                             reset = true,
                         )
                     }
+                    activeMirrorOrigin?.let { origin ->
+                        requestFeedPage(
+                            kind = CatalogFeedKind.HOME_NEW,
+                            origin = origin,
+                            query = CatalogQuery(
+                                category = CatalogCategory.NEW_RELEASES,
+                                filters = filters,
+                            ),
+                            page = 1,
+                            reset = true,
+                        )
+                    }
+                }
+            },
+            onHomeNewRetry = {
+                activeMirrorOrigin?.let { origin ->
+                    val query = homeNewFeed.query
+                        ?: CatalogQuery(category = CatalogCategory.NEW_RELEASES)
+                    val reset = homeNewFeed.nextPage == null
+                    requestFeedPage(
+                        kind = CatalogFeedKind.HOME_NEW,
+                        origin = origin,
+                        query = query,
+                        page = if (reset) 1 else homeNewFeed.nextPage ?: 1,
+                        reset = reset,
+                    )
+                }
+            },
+            onHomeNewLoadMore = {
+                val origin = activeMirrorOrigin
+                val query = homeNewFeed.query
+                val page = homeNewFeed.nextPage
+                if (origin != null && query != null && page != null) {
+                    requestFeedPage(
+                        kind = CatalogFeedKind.HOME_NEW,
+                        origin = origin,
+                        query = query,
+                        page = page,
+                        reset = false,
+                    )
                 }
             },
             onDestinationChanged = { destination ->
@@ -2092,10 +2122,24 @@ fun KinogoAppRoot() {
                     }
                     if (mirrorChanged || homeFeed.origin != entry.origin) {
                         requestFeedPage(
-                            kind = CatalogFeedKind.HOME,
+                            kind = CatalogFeedKind.HOME_TOP,
                             origin = entry.origin,
                             query = if (mirrorChanged) CatalogQuery() else {
                                 homeFeed.query ?: CatalogQuery()
+                            },
+                            page = 1,
+                            reset = true,
+                        )
+                    }
+                    if (mirrorChanged || homeNewFeed.origin != entry.origin) {
+                        requestFeedPage(
+                            kind = CatalogFeedKind.HOME_NEW,
+                            origin = entry.origin,
+                            query = if (mirrorChanged) {
+                                CatalogQuery(category = CatalogCategory.NEW_RELEASES)
+                            } else {
+                                homeNewFeed.query
+                                    ?: CatalogQuery(category = CatalogCategory.NEW_RELEASES)
                             },
                             page = 1,
                             reset = true,

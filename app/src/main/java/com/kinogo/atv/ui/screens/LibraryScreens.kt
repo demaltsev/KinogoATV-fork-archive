@@ -189,12 +189,12 @@ fun SearchScreen(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = Color(0xFF6C8792),
+                    unfocusedBorderColor = Color(0xFF4A4A4A),
                     focusedLabelColor = MaterialTheme.colorScheme.primary,
                     unfocusedLabelColor = Color(0xFFD0DEE4),
                     cursorColor = MaterialTheme.colorScheme.primary,
-                    focusedContainerColor = Color(0xFF29424D),
-                    unfocusedContainerColor = Color(0xFF29424D),
+                    focusedContainerColor = Color(0xFF181818),
+                    unfocusedContainerColor = Color(0xFF181818),
                 ),
             )
             TvIconButton(

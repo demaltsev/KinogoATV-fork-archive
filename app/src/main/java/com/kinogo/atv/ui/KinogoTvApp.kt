@@ -66,24 +66,24 @@ import com.kinogo.atv.domain.VideoQualityPreference
 import com.kinogo.atv.domain.WatchStatus
 
 private val KinogoTvColors = darkColorScheme(
-    primary = Color(0xFF43D7D2),
-    onPrimary = Color(0xFF10272D),
-    secondary = Color(0xFF62BFE9),
-    onSecondary = Color(0xFF10242D),
-    background = Color(0xFF304955),
-    onBackground = Color(0xFFF5F7FA),
-    surface = Color(0xFF385562),
-    onSurface = Color(0xFFF5F7FA),
-    surfaceVariant = Color(0xFF466773),
-    onSurfaceVariant = Color(0xFFD1E0E6),
-    outline = Color(0xFF5D7B87),
+    primary = Color(0xFFE50914),
+    onPrimary = Color.White,
+    secondary = Color(0xFFE50914),
+    onSecondary = Color.White,
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color(0xFF141414),
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF242424),
+    onSurfaceVariant = Color(0xFFB3B3B3),
+    outline = Color(0xFF4A4A4A),
 )
 
 private val KinogoTvHighContrastColors = KinogoTvColors.copy(
-    primary = Color(0xFF72FFF8),
-    background = Color(0xFF101B20),
-    surface = Color(0xFF1B3039),
-    surfaceVariant = Color(0xFF284650),
+    primary = Color(0xFFFF1A24),
+    background = Color.Black,
+    surface = Color(0xFF101010),
+    surfaceVariant = Color(0xFF202020),
     outline = Color.White,
 )
 
@@ -107,6 +107,7 @@ fun KinogoTvApp(
     initialDestination: TvDestination = TvDestination.Home,
     initialDetailsId: String? = null,
     homeCatalog: List<PosterUiModel> = KinogoFixtures.catalog,
+    homeNewCatalog: List<PosterUiModel> = KinogoFixtures.catalog,
     history: List<HistoryUiModel> = KinogoFixtures.history,
     mirrorState: MirrorUiState = KinogoFixtures.mirrorState,
     catalog: List<com.kinogo.atv.ui.model.PosterUiModel> = KinogoFixtures.catalog,
@@ -123,8 +124,11 @@ fun KinogoTvApp(
     catalogCategory: CatalogCategory = CatalogCategory.NEW_RELEASES,
     catalogFilters: CatalogBrowseFilters = CatalogBrowseFilters(),
     homeHasMore: Boolean = false,
+    homeNewHasMore: Boolean = false,
     homeLoading: Boolean = false,
+    homeNewLoading: Boolean = false,
     homeError: String? = null,
+    homeNewError: String? = null,
     homeControls: CatalogControls = CatalogControls(),
     homeFilters: CatalogBrowseFilters = CatalogBrowseFilters(),
     catalogStatusLabel: String? = null,
@@ -148,6 +152,8 @@ fun KinogoTvApp(
     onCatalogRetry: () -> Unit = {},
     onHomeRetry: () -> Unit = {},
     onHomeLoadMore: () -> Unit = {},
+    onHomeNewLoadMore: () -> Unit = {},
+    onHomeNewRetry: () -> Unit = {},
     onHomeFiltersChanged: (CatalogBrowseFilters) -> Unit = {},
     onDestinationChanged: (TvDestination) -> Unit = {},
     onDetailsRequested: (String) -> Unit = {},
@@ -212,8 +218,8 @@ fun KinogoTvApp(
     LaunchedEffect(destination) {
         onDestinationChanged(destination)
     }
-    val allCatalogPosters = remember(homeCatalog, catalog) {
-        (homeCatalog + catalog).distinctBy(PosterUiModel::id)
+    val allCatalogPosters = remember(homeCatalog, homeNewCatalog, catalog) {
+        (homeCatalog + homeNewCatalog + catalog).distinctBy(PosterUiModel::id)
     }
     val selectedDetails = selectedDetailsId?.let { id ->
         detailsById[id]
@@ -251,7 +257,7 @@ fun KinogoTvApp(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(Color(0xFF17262E)),
+                .background(Color.Black),
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
                 KinogoNavigationRail(
@@ -270,7 +276,7 @@ fun KinogoTvApp(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .background(Color(0xFF304955))
+                        .background(Color.Black)
                         .padding(start = 14.dp, top = 10.dp, end = 10.dp, bottom = 6.dp),
                 ) {
                     if (selectedDetails != null) {
@@ -290,15 +296,21 @@ fun KinogoTvApp(
                         when (destination) {
                             TvDestination.Home -> HomeScreen(
                                 items = homeCatalog,
+                                newItems = homeNewCatalog,
                                 controls = homeControls,
                                 filters = homeFilters,
                                 hasMore = homeHasMore,
+                                newHasMore = homeNewHasMore,
                                 onLoadMore = onHomeLoadMore,
+                                onNewLoadMore = onHomeNewLoadMore,
                                 onFiltersChanged = onHomeFiltersChanged,
                                 onOpenDetails = ::openDetails,
                                 isLoading = homeLoading,
+                                newIsLoading = homeNewLoading,
                                 errorMessage = homeError,
+                                newErrorMessage = homeNewError,
                                 onRetry = onHomeRetry,
+                                onNewRetry = onHomeNewRetry,
                                 requestInitialFocus = !suppressInitialContentFocus,
                                 lastFocusedItemId = homeFocusedItemId,
                                 onFocusedItemChanged = onHomeFocusedItemChanged,
@@ -455,7 +467,7 @@ private fun AppUpdatePromptDialog(
             Surface(
                 modifier = Modifier.width(600.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF213842),
+                color = Color(0xFF141414),
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                 shadowElevation = 28.dp,
             ) {
@@ -464,7 +476,7 @@ private fun AppUpdatePromptDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
-                        text = "Доступно обновление KinogoATV",
+                        text = "Доступно обновление приложения",
                         color = Color.White,
                         fontSize = 25.sp,
                         fontWeight = FontWeight.Black,
@@ -548,7 +560,7 @@ private fun ExitConfirmationDialog(
             Surface(
                 modifier = Modifier.width(560.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF213842),
+                color = Color(0xFF141414),
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                 shadowElevation = 28.dp,
             ) {
@@ -557,7 +569,7 @@ private fun ExitConfirmationDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
-                        text = "Выйти из KinogoATV?",
+                        text = "Выйти из приложения?",
                         color = Color.White,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Black,

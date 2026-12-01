@@ -53,7 +53,7 @@ import com.kinogo.atv.ui.image.PosterUrlPolicy
 import com.kinogo.atv.ui.image.SafePosterImageLoader
 import com.kinogo.atv.ui.model.PosterUiModel
 
-val RailExpandedWidth = 174.dp
+val RailExpandedWidth = 64.dp
 const val PosterGridColumnCount = 6
 
 private val QUALITY_WORD_PREFIX =
@@ -77,7 +77,7 @@ fun PosterCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (focused) 1.025f else 1f,
+        targetValue = if (focused) 1.06f else 1f,
         label = "poster-focus-scale",
     )
     val requesterModifier = if (focusRequester != null) {
@@ -134,7 +134,7 @@ fun PosterCard(
                     text = item.subtitle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = Color(0xFFD0DEE4),
+                    color = Color(0xFFB3B3B3),
                     fontSize = 10.sp,
                 )
             }
@@ -142,10 +142,10 @@ fun PosterCard(
     }
 
     val shape = RoundedCornerShape(8.dp)
-    val color = if (focused) Color(0xFF476775) else Color(0xFF263B46)
+    val color = Color.Black
     val border = BorderStroke(
         width = if (focused) 3.dp else 1.dp,
-        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF526E7A),
+        color = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent,
     )
     if (onLongClick == null) {
         Surface(
@@ -154,7 +154,7 @@ fun PosterCard(
             shape = shape,
             color = color,
             border = border,
-            shadowElevation = if (focused) 10.dp else 1.dp,
+            shadowElevation = if (focused) 12.dp else 0.dp,
         ) {
             cardContent()
         }
@@ -168,7 +168,7 @@ fun PosterCard(
             shape = shape,
             color = color,
             border = border,
-            shadowElevation = if (focused) 10.dp else 1.dp,
+            shadowElevation = if (focused) 12.dp else 0.dp,
         ) {
             cardContent()
         }
@@ -195,7 +195,7 @@ fun PosterArtwork(
             .aspectRatio(2f / 3f)
             .background(
                 Brush.verticalGradient(
-                    listOf(accent.copy(alpha = 0.98f), Color(0xFF0D1420)),
+                    listOf(accent.copy(alpha = 0.82f), Color.Black),
                 ),
             ),
     ) {
@@ -224,7 +224,7 @@ fun PosterArtwork(
                     .align(Alignment.TopEnd)
                     .padding(6.dp),
                 shape = RoundedCornerShape(4.dp),
-                color = Color(0xE6192A33),
+                color = Color(0xD9000000),
             ) {
                 Text(
                     text = it,
@@ -261,7 +261,7 @@ fun PosterArtwork(
 private fun PosterMetadataBadge(text: String) {
     Surface(
         shape = RoundedCornerShape(4.dp),
-        color = Color(0xE6192A33),
+        color = Color(0xD9000000),
     ) {
         Text(
             text = text,
@@ -290,14 +290,14 @@ fun TvActionButton(
         label = "action-focus-scale",
     )
     val background = when {
-        !enabled -> Color(0xFF293B44)
-        focused -> Color(0xFF72FFF8)
+        !enabled -> Color(0xFF242424)
+        focused -> MaterialTheme.colorScheme.primary
         primary -> MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
-        else -> Color(0xFF3C5966)
+        else -> Color(0xFF1C1C1C)
     }
     val foreground = when {
         !enabled -> Color(0xFF667185)
-        focused || primary -> Color(0xFF10131A)
+        focused || primary -> Color.White
         else -> Color.White
     }
 
@@ -315,9 +315,9 @@ fun TvActionButton(
         border = BorderStroke(
             if (focused) 3.dp else 1.dp,
             when {
-                !enabled -> Color(0xFF42545D)
+                !enabled -> Color(0xFF3A3A3A)
                 focused -> Color.White
-                else -> Color(0xFF587480)
+                else -> Color(0xFF4A4A4A)
             },
         ),
         shadowElevation = if (focused) 12.dp else 0.dp,
@@ -355,23 +355,23 @@ fun TvChoiceChip(
         modifier = modifier.onFocusChanged { focused = it.isFocused },
         shape = RoundedCornerShape(7.dp),
         color = when {
-            focused -> Color(0xFF72FFF8)
+            focused -> MaterialTheme.colorScheme.primary
             selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.23f)
-            else -> Color(0xFF314B57)
+            else -> Color(0xFF181818)
         },
         border = BorderStroke(
             if (focused) 3.dp else if (selected) 2.dp else 1.dp,
             when {
                 focused -> Color.White
                 selected -> MaterialTheme.colorScheme.primary
-                else -> Color(0xFF57717C)
+                else -> Color(0xFF4A4A4A)
             },
         ),
     ) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-            color = if (focused) Color(0xFF10272D) else Color.White,
+        color = Color.White,
             fontWeight = if (selected || focused) FontWeight.Bold else FontWeight.Medium,
             fontSize = 12.sp,
             maxLines = 1,
@@ -387,7 +387,7 @@ fun TvIconButton(
     content: @Composable BoxScope.(Color) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val foreground = if (focused) Color(0xFF10272D) else Color.White
+    val foreground = Color.White
     Surface(
         onClick = onClick,
         modifier = modifier
@@ -395,10 +395,10 @@ fun TvIconButton(
             .onFocusChanged { focused = it.isFocused }
             .semantics { this.contentDescription = contentDescription },
         shape = RoundedCornerShape(7.dp),
-        color = if (focused) Color(0xFF72FFF8) else Color(0xFF3C5966),
+        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF1C1C1C),
         border = BorderStroke(
             width = if (focused) 3.dp else 1.dp,
-            color = if (focused) Color.White else Color(0xFF587480),
+            color = if (focused) Color.White else Color(0xFF4A4A4A),
         ),
         shadowElevation = if (focused) 12.dp else 0.dp,
     ) {
@@ -504,7 +504,7 @@ fun EmptyState(
         Surface(
             modifier = Modifier.size(62.dp),
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFF3C5966),
+            color = Color(0xFF1C1C1C),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(text = "·", color = MaterialTheme.colorScheme.primary, fontSize = 38.sp)

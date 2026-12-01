@@ -209,7 +209,6 @@ class KinogoAppRootResumeTest {
 
         val prepared = conservative.withPreparedPlaybackAvailability(
             nativePlanReady = true,
-            webFallbackReady = false,
         )
 
         assertTrue(prepared.playbackAvailable)
@@ -238,7 +237,6 @@ class KinogoAppRootResumeTest {
         ).toPlaybackDetailsUiModel()
         val previouslyPrepared = conservative.withPreparedPlaybackAvailability(
             nativePlanReady = true,
-            webFallbackReady = false,
         )
 
         val failedRefresh = conservative

@@ -342,7 +342,7 @@ private fun AboutSettingsButton(
             .onFocusChanged { focused = it.isFocused }
             .testTag("settings-about"),
         shape = RoundedCornerShape(10.dp),
-        color = if (focused) Color(0xFF72FFF8) else Color(0xFF294752),
+        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF181818),
         border = BorderStroke(
             if (focused) 3.dp else 1.dp,
             if (focused) Color.White else Color(0xFF5A7A85),
@@ -356,20 +356,20 @@ private fun AboutSettingsButton(
         ) {
             Text(
                 text = "i",
-                color = if (focused) Color(0xFF10272D) else MaterialTheme.colorScheme.primary,
+                color = if (focused) Color.White else MaterialTheme.colorScheme.primary,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
             )
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = "О программе",
-                    color = if (focused) Color(0xFF10272D) else Color.White,
+                    color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Black,
                 )
                 Text(
                     text = "Версия, информация о проекте и поддержка автора",
-                    color = if (focused) Color(0xFF294752) else Color(0xFFB9CBD2),
+                    color = if (focused) Color(0xFF242424) else Color(0xFFB3B3B3),
                     fontSize = 11.sp,
                 )
             }
@@ -410,8 +410,8 @@ private fun AccountCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF151D2A),
-        border = BorderStroke(1.dp, Color(0xFF303B4E)),
+        color = Color(0xFF141414),
+        border = BorderStroke(1.dp, Color(0xFF3A3A3A)),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -539,8 +539,8 @@ private fun AppUpdateCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF253C47),
-        border = BorderStroke(1.dp, Color(0xFF597682)),
+        color = Color(0xFF181818),
+        border = BorderStroke(1.dp, Color(0xFF4A4A4A)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -552,7 +552,7 @@ private fun AppUpdateCard(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
-                    text = "KinogoATV ${state.currentVersion}",
+                    text = "Версия ${state.currentVersion}",
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -638,7 +638,7 @@ private fun MirrorRow(
                 contentDescription = "${mirror.url}, $statusLabel, ${mirror.statusDetail}"
             },
         shape = RoundedCornerShape(12.dp),
-        color = if (focused) Color(0xFF283449) else Color(0xFF151D2A),
+        color = if (focused) Color(0xFF242424) else Color(0xFF141414),
         border = BorderStroke(
             width = if (focused) 3.dp else if (mirror.status == MirrorStatusUi.Active) 2.dp else 1.dp,
             color = if (focused) MaterialTheme.colorScheme.primary else statusColor.copy(alpha = 0.72f),
@@ -737,7 +737,7 @@ private fun MirrorDetailsDialog(
             Surface(
                 modifier = Modifier.width(680.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF111927),
+                color = Color(0xFF141414),
                 border = BorderStroke(2.dp, statusColor.copy(alpha = 0.82f)),
                 shadowElevation = 28.dp,
             ) {
@@ -882,15 +882,15 @@ private fun SettingRow(
                 if (item.control == SettingControlUi.SWITCH) role = Role.Switch
             },
         shape = RoundedCornerShape(12.dp),
-        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF253C47),
+        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF181818),
         border = BorderStroke(
             if (focused) 3.dp else 1.dp,
-            if (focused) Color.White else Color(0xFF597682),
+            if (focused) Color.White else Color(0xFF4A4A4A),
         ),
         shadowElevation = if (focused) 12.dp else 0.dp,
     ) {
-        val foreground = if (focused) Color(0xFF10272D) else Color.White
-        val secondary = if (focused) Color(0xFF24454D) else Color(0xFFB9CCD3)
+        val foreground = Color.White
+        val secondary = if (focused) Color(0xFF242424) else Color(0xFFB3B3B3)
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -921,11 +921,11 @@ private fun SettingRow(
                     onCheckedChange = null,
                     enabled = item.enabled,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color(0xFF10272D),
+                        checkedThumbColor = Color.White,
                         checkedTrackColor = if (focused) Color.White else MaterialTheme.colorScheme.primary,
-                        uncheckedThumbColor = if (focused) Color(0xFF10272D) else Color(0xFFD5E4E8),
+                        uncheckedThumbColor = Color.White,
                         uncheckedTrackColor = if (focused) Color.White.copy(alpha = 0.48f) else Color(0xFF526E7A),
-                        uncheckedBorderColor = if (focused) Color(0xFF10272D) else Color(0xFF79939E),
+                        uncheckedBorderColor = if (focused) Color.White else Color(0xFF6A6A6A),
                     ),
                 )
                 SettingControlUi.DROPDOWN -> Row(
@@ -1001,7 +1001,7 @@ private fun SettingOptionsDialog(
             Surface(
                 modifier = Modifier.width(520.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF213842),
+                color = Color(0xFF141414),
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                 shadowElevation = 28.dp,
             ) {
@@ -1103,8 +1103,8 @@ private fun AccountLoginDialog(
             Surface(
                 modifier = Modifier.width(650.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF111927),
-                border = BorderStroke(2.dp, Color(0xFF3A465A)),
+                color = Color(0xFF141414),
+                border = BorderStroke(2.dp, Color(0xFF4A4A4A)),
                 shadowElevation = 28.dp,
             ) {
                 Column(
@@ -1212,10 +1212,10 @@ private fun CredentialField(
         )
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = Color(0xFF0B111B),
+            color = Color(0xFF101010),
             border = BorderStroke(
                 width = if (focused) 3.dp else 1.dp,
-                color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF3A465A),
+                color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF4A4A4A),
             ),
         ) {
             BasicTextField(
@@ -1277,7 +1277,7 @@ private fun RemoveAccountDialog(
             Surface(
                 modifier = Modifier.width(580.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF111927),
+                color = Color(0xFF141414),
                 border = BorderStroke(2.dp, Color(0xFF5B3C44)),
                 shadowElevation = 28.dp,
             ) {
@@ -1367,8 +1367,8 @@ private fun ManualMirrorDialog(
             Surface(
                 modifier = Modifier.width(620.dp),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF111927),
-                border = BorderStroke(2.dp, Color(0xFF3A465A)),
+                color = Color(0xFF141414),
+                border = BorderStroke(2.dp, Color(0xFF4A4A4A)),
                 shadowElevation = 28.dp,
             ) {
                 Column(
@@ -1388,10 +1388,10 @@ private fun ManualMirrorDialog(
                     )
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF0B111B),
+                        color = Color(0xFF101010),
                         border = BorderStroke(
                             width = if (fieldFocused) 3.dp else 1.dp,
-                            color = if (fieldFocused) MaterialTheme.colorScheme.primary else Color(0xFF3A465A),
+                            color = if (fieldFocused) MaterialTheme.colorScheme.primary else Color(0xFF4A4A4A),
                         ),
                     ) {
                         BasicTextField(

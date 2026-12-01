@@ -4,14 +4,13 @@ import com.kinogo.atv.domain.WatchStatus
 
 enum class TvDestination(
     val title: String,
-    val mark: String,
 ) {
-    Home("Главная", "⌂"),
-    Catalog("Каталог", "▦"),
-    Search("Поиск", "⌕"),
-    Favorites("Закладки", "♥"),
-    History("История", "↶"),
-    Settings("Настройки", "⚙"),
+    Search("Поиск"),
+    Home("Главная"),
+    Catalog("Каталог"),
+    Favorites("Закладки"),
+    History("История"),
+    Settings("Настройки"),
 }
 
 data class PosterUiModel(
@@ -154,14 +153,14 @@ data class MirrorUiState(
 
 object KinogoFixtures {
     private val palette = listOf(
-        0xFF3B526E,
-        0xFF6B3E45,
-        0xFF355C4D,
-        0xFF4A4268,
-        0xFF70513A,
-        0xFF315B6D,
-        0xFF5E3C68,
-        0xFF53613B,
+        0xFF3B1719,
+        0xFF4A1A1E,
+        0xFF2A2A2A,
+        0xFF351719,
+        0xFF3A3A3A,
+        0xFF4A1519,
+        0xFF252525,
+        0xFF301416,
     )
 
     val catalog: List<PosterUiModel> = List(40) { index ->

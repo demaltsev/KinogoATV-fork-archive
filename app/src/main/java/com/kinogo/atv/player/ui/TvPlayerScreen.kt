@@ -31,6 +31,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -64,6 +68,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -392,8 +400,130 @@ fun TvPlayerScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
         }
+
+        runtime.connectionWarning?.takeUnless { runtime.playbackErrorActionsVisible }?.let { warning ->
+            SlowConnectionOverlay(
+                warning = warning,
+                onLowerQuality = warning.recommendedQuality?.let { quality ->
+                    { runtime.acceptQualityRecommendation(quality) }
+                },
+                onContinue = runtime::dismissConnectionWarning,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 72.dp, end = 28.dp),
+            )
+        }
+        if (runtime.playbackErrorActionsVisible) {
+            PlaybackErrorOverlay(
+                message = runtime.errorMessage ?: "Не удалось воспроизвести выбранный источник",
+                lowerQuality = runtime.lowerQualityRecommendation,
+                onRetry = runtime::retryPlayback,
+                onLowerQuality = runtime::retryAtLowerQuality,
+                onBack = { runtime.dispatch(PlayerIntent.Stop) },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
     }
 }
+
+@Composable
+private fun PlaybackErrorOverlay(
+    message: String,
+    lowerQuality: String?,
+    onRetry: () -> Unit,
+    onLowerQuality: (String) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val firstFocus = remember(message) { FocusRequester() }
+    LaunchedEffect(message) { firstFocus.requestFocus() }
+    Column(
+        modifier = modifier
+            .width(560.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xF0141414))
+            .border(1.dp, Color(0xFF4A4A4A), RoundedCornerShape(14.dp))
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            "Не удалось продолжить воспроизведение",
+            color = Color.White,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(message, color = Color(0xFFB3B3B3), fontSize = 14.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            PlayerControlButton(
+                text = "Повторить",
+                onClick = onRetry,
+                primary = true,
+                modifier = Modifier.focusRequester(firstFocus),
+            )
+            lowerQuality?.let { quality ->
+                PlayerControlButton(
+                    text = "Снизить до $quality",
+                    onClick = { onLowerQuality(quality) },
+                )
+            }
+            PlayerControlButton(text = "Вернуться к фильму", onClick = onBack)
+        }
+    }
+}
+
+@Composable
+private fun SlowConnectionOverlay(
+    warning: PlaybackConnectionWarning,
+    onLowerQuality: (() -> Unit)?,
+    onContinue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val primaryFocus = remember(warning) { FocusRequester() }
+    LaunchedEffect(warning) { primaryFocus.requestFocus() }
+    Column(
+        modifier = modifier
+            .width(460.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xE60B0B0B))
+            .border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(14.dp))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Text("Нестабильное соединение", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        warning.throughputBitsPerSecond?.let { bitsPerSecond ->
+            Text(
+                text = "Текущая скорость: ${formatMegabits(bitsPerSecond)} Мбит/с",
+                color = Color(0xFFB3B3B3),
+                fontSize = 13.sp,
+            )
+        }
+        Text("Качество видео: ${warning.currentQuality}", color = Color(0xFFB3B3B3), fontSize = 13.sp)
+        Text(
+            text = warning.recommendedQuality?.let {
+                "Попробуйте снизить качество до $it для стабильного воспроизведения."
+            } ?: "Доступного более низкого качества у этого источника нет.",
+            color = Color.White,
+            fontSize = 14.sp,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (onLowerQuality != null) {
+                PlayerControlButton(
+                    text = "Перейти на ${warning.recommendedQuality}",
+                    onClick = onLowerQuality,
+                    modifier = Modifier.focusRequester(primaryFocus),
+                )
+            }
+            PlayerControlButton(
+                text = "Продолжить в ${warning.currentQuality}",
+                onClick = onContinue,
+                modifier = if (onLowerQuality == null) Modifier.focusRequester(primaryFocus) else Modifier,
+            )
+        }
+    }
+}
+
+internal fun formatMegabits(bitsPerSecond: Long): String =
+    String.format(java.util.Locale.forLanguageTag("ru-RU"), "%.1f", bitsPerSecond / 1_000_000.0)
 
 @Composable
 private fun PlayerHud(
@@ -482,7 +612,7 @@ private fun PlayerHud(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                .background(Color(0xD80A0F18))
+                .background(Color(0xD8000000))
                 .padding(start = 28.dp, top = 13.dp, end = 28.dp, bottom = 26.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
@@ -807,7 +937,7 @@ private fun EpisodeQuickButton(
     val background = when {
         focused -> Color(0xFFF2F5FA)
         selected -> MaterialTheme.colorScheme.primary
-        else -> Color(0xFF202B3C)
+        else -> Color(0xFF181818)
     }
     val foreground = if (focused || selected) Color(0xFF101522) else Color.White
     Box(
@@ -935,18 +1065,26 @@ private fun PlayerDrawerPanel(
         .takeIf { it >= 0 }
         ?: 0
     val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    val optionFocusRequesters = remember(drawer, options.map(DrawerPanelOption::id)) {
+        List(options.size) { FocusRequester() }
+    }
+    val drawerRequesters = optionFocusRequesters.mapIndexed { index, requester ->
+        if (index == focusIndex) firstItemFocus else requester
+    }
     LaunchedEffect(drawer, focusIndex, options.size) {
         if (options.isNotEmpty()) {
-            listState.scrollToItem(focusIndex)
-            runCatching { firstItemFocus.requestFocus() }
+            if (drawer == PlayerDrawer.VOICEOVER) gridState.scrollToItem(focusIndex)
+            else listState.scrollToItem(focusIndex)
+            runCatching { drawerRequesters[focusIndex].requestFocus() }
         }
     }
 
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .width(390.dp)
-            .background(Color(0xD90A0F18))
+            .width(if (drawer == PlayerDrawer.VOICEOVER) 720.dp else 390.dp)
+            .background(Color(0xD9000000))
             .padding(horizontal = 24.dp, vertical = 30.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -956,13 +1094,6 @@ private fun PlayerDrawerPanel(
             fontSize = 25.sp,
             fontWeight = FontWeight.Bold,
         )
-        if (drawer == PlayerDrawer.SOURCE) {
-            Text(
-                text = "Нативные потоки. Оригинальный web-плеер запускается отдельно.",
-                color = Color(0xFF9EABC0),
-                fontSize = 13.sp,
-            )
-        }
         if (drawer == PlayerDrawer.SEASONS || drawer == PlayerDrawer.EPISODES) {
             Text(
                 text = if (drawer == PlayerDrawer.EPISODES) {
@@ -974,33 +1105,79 @@ private fun PlayerDrawerPanel(
                 fontSize = 13.sp,
             )
         }
-        LazyColumn(
-            state = listState,
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            itemsIndexed(options, key = { _, option -> "$drawer-${option.id}" }) { index, option ->
-                DrawerOption(
-                    text = option.label,
-                    selected = option.selected,
-                    onClick = {
-                        option.select()
-                        if (drawer == PlayerDrawer.SEASONS) {
-                            runtime.dispatch(PlayerIntent.OpenDrawer(PlayerDrawer.EPISODES))
-                        } else {
-                            runtime.dispatch(
-                                PlayerIntent.CloseDrawer(SystemClock.uptimeMillis()),
-                            )
-                        }
-                    },
-                    modifier = if (index == focusIndex) {
-                        Modifier.focusRequester(firstItemFocus)
-                    } else {
-                        Modifier
-                    },
-                )
+        if (drawer == PlayerDrawer.VOICEOVER) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                state = gridState,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                gridItemsIndexed(options, key = { _, option -> "$drawer-${option.id}" }) { index, option ->
+                    DrawerOption(
+                        text = option.label,
+                        selected = option.selected,
+                        onClick = {
+                            option.select()
+                            runtime.dispatch(PlayerIntent.CloseDrawer(SystemClock.uptimeMillis()))
+                        },
+                        modifier = Modifier
+                            .focusRequester(drawerRequesters[index])
+                            .onPreviewKeyEvent { event ->
+                                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                val target = voiceGridTargetIndex(index, options.size, event.key)
+                                    ?: return@onPreviewKeyEvent event.key in setOf(
+                                        Key.DirectionLeft,
+                                        Key.DirectionRight,
+                                        Key.DirectionUp,
+                                        Key.DirectionDown,
+                                    )
+                                drawerRequesters[target].requestFocus()
+                            },
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                itemsIndexed(options, key = { _, option -> "$drawer-${option.id}" }) { index, option ->
+                    DrawerOption(
+                        text = option.label,
+                        selected = option.selected,
+                        onClick = {
+                            option.select()
+                            if (drawer == PlayerDrawer.SEASONS) {
+                                runtime.dispatch(PlayerIntent.OpenDrawer(PlayerDrawer.EPISODES))
+                            } else {
+                                runtime.dispatch(PlayerIntent.CloseDrawer(SystemClock.uptimeMillis()))
+                            }
+                        },
+                        modifier = Modifier.focusRequester(drawerRequesters[index]),
+                    )
+                }
             }
         }
+    }
+}
+
+internal fun voiceGridTargetIndex(
+    index: Int,
+    itemCount: Int,
+    key: Key,
+    columns: Int = 3,
+): Int? {
+    if (index !in 0 until itemCount || columns <= 0) return null
+    return when (key) {
+        Key.DirectionLeft -> (index - 1).takeIf { index % columns > 0 }
+        Key.DirectionRight -> (index + 1).takeIf {
+            index % columns < columns - 1 && it < itemCount
+        }
+        Key.DirectionUp -> (index - columns).takeIf { it >= 0 }
+        Key.DirectionDown -> (index + columns).takeIf { it < itemCount }
+        else -> null
     }
 }
 
@@ -1029,8 +1206,8 @@ private fun PlayerTransportButton(
     var focused by remember { mutableStateOf(false) }
     val background = when {
         focused -> Color(0xFFF2F5FA)
-        primary -> Color(0xFFB6C8FF)
-        else -> Color(0xB8202838)
+        primary -> MaterialTheme.colorScheme.primary
+        else -> Color(0xB8181818)
     }
     val foreground = if (focused || primary) Color(0xFF101522) else Color.White
     Box(
@@ -1120,8 +1297,8 @@ private fun PlayerControlButton(
     var focused by remember { mutableStateOf(false) }
     val background = when {
         focused -> Color(0xFFF2F5FA)
-        primary -> Color(0xFFB6C8FF)
-        else -> Color(0xB8202838)
+        primary -> MaterialTheme.colorScheme.primary
+        else -> Color(0xB8181818)
     }
     val foreground = if (focused || primary) Color(0xFF101522) else Color.White
     Box(
@@ -1159,8 +1336,8 @@ private fun DrawerOption(
     var focused by remember { mutableStateOf(false) }
     val background = when {
         focused -> Color(0xFFF2F5FA)
-        selected -> Color(0xFF31466E)
-        else -> Color(0xFF17202E)
+        selected -> MaterialTheme.colorScheme.primary
+        else -> Color(0xFF181818)
     }
     Box(
         modifier = modifier
@@ -1219,7 +1396,10 @@ private class TvPlayerRuntime(
         rebufferingTimeoutMs = bufferConfiguration.rebufferingRecoveryMs,
         readyNoProgressTimeoutMs = bufferConfiguration.readyNoProgressRecoveryMs,
     )
+    private val connectionMonitor = PlaybackConnectionMonitor()
     private var automaticSourceRefreshInFlight = false
+    private var playbackRetryAttempt = 0
+    private var playbackRetryJob: Job? = null
     private var skipCloseCheckpoint = false
     private val hudRevealKeyReleaseGuard = PlayerKeyReleaseGuard()
     private val nextEpisodePreloadConfiguration = ExoPlayer.PreloadConfiguration(
@@ -1302,6 +1482,8 @@ private class TvPlayerRuntime(
     private var activeVariantId = initialVariant.id
     private var pendingQualitySwitchRequest: PlaybackQualitySwitchRequest? = null
     private var adaptiveVideoTracks by mutableStateOf(emptyList<AdaptiveVideoTrack>())
+    private var currentVideoHeight by mutableStateOf<Int?>(null)
+    private var currentVideoBitrate by mutableStateOf<Int?>(null)
     val displayQuality: String
         get() = desiredQuality
     var subtitlesEnabled by mutableStateOf(initialSubtitlesEnabled)
@@ -1319,6 +1501,10 @@ private class TvPlayerRuntime(
         private set
     var errorMessage by mutableStateOf<String?>(null)
         private set
+    var playbackErrorActionsVisible by mutableStateOf(false)
+        private set
+    var connectionWarning by mutableStateOf<PlaybackConnectionWarning?>(null)
+        private set
     var state by mutableStateOf(TvPlayerState())
         private set
 
@@ -1331,14 +1517,7 @@ private class TvPlayerRuntime(
         get() = mediaPlan.voiceoversFor(selectedSourceId)
     val qualityOptions: List<String>
         get() {
-            val planOptions = mediaPlan.qualitiesFor(
-                sourceId = selectedSourceId,
-                seasonNumber = currentSeasonNumber(),
-                episodeNumber = currentEpisodeNumber(),
-                voiceover = selectedVoiceover,
-            )
-            val available = (planOptions + adaptiveVideoTracks.map(AdaptiveVideoTrack::label))
-                .distinct()
+            val available = availableQualityOptions
             return if (
                 desiredQuality !in available &&
                 (
@@ -1349,6 +1528,20 @@ private class TvPlayerRuntime(
                 listOf(desiredQuality) + available
             } else available
         }
+    private val availableQualityOptions: List<String>
+        get() = (
+            mediaPlan.qualitiesFor(
+                sourceId = selectedSourceId,
+                seasonNumber = currentSeasonNumber(),
+                episodeNumber = currentEpisodeNumber(),
+                voiceover = selectedVoiceover,
+            ) + adaptiveVideoTracks.map(AdaptiveVideoTrack::label)
+            ).distinct()
+    val lowerQualityRecommendation: String?
+        get() = nextLowerAvailableQuality(
+            currentVideoHeight?.let { "${it}p" } ?: displayQuality,
+            availableQualityOptions,
+        )
     val seekStepSeconds: Long = reducerConfig.seekStepMs / 1_000L
 
     private val playerListener = object : Player.Listener {
@@ -1474,6 +1667,7 @@ private class TvPlayerRuntime(
 
         override fun onTracksChanged(tracks: Tracks) {
             updateAdaptiveVideoTracks(tracks)
+            updateCurrentVideoTrack(tracks)
             updateSelectableTextTracks(tracks)
             applyPreferredAudioTrack(tracks)
             applySelectedVideoTrack()
@@ -1485,7 +1679,10 @@ private class TvPlayerRuntime(
             refreshTimeline()
             if (playbackState == Player.STATE_READY) {
                 completionHandled = false
+                playbackRetryAttempt = 0
+                playbackRetryJob = null
                 errorMessage = null
+                playbackErrorActionsVisible = false
             }
             if (playbackState == Player.STATE_ENDED && !completionHandled) {
                 completionHandled = true
@@ -1496,6 +1693,15 @@ private class TvPlayerRuntime(
     }
 
     private val analyticsListener = object : AnalyticsListener {
+        override fun onBandwidthEstimate(
+            eventTime: AnalyticsListener.EventTime,
+            totalLoadTimeMs: Int,
+            totalBytesLoaded: Long,
+            bitrateEstimate: Long,
+        ) {
+            connectionMonitor.recordBandwidthEstimate(bitrateEstimate)
+        }
+
         override fun onLoadError(
             eventTime: AnalyticsListener.EventTime,
             loadEventInfo: LoadEventInfo,
@@ -1553,7 +1759,7 @@ private class TvPlayerRuntime(
                 if (eventTag != player.currentMediaItem?.playbackTag()) return
                 pendingPreloadFailure = null
                 isBuffering = false
-                requestAutomaticSourceRefresh(userSafePlaybackError(error))
+                recoverCurrentPlaybackError(error)
                 return
             }
 
@@ -1780,6 +1986,34 @@ private class TvPlayerRuntime(
         }
     }
 
+    fun acceptQualityRecommendation(quality: String) {
+        dismissConnectionWarning()
+        selectQuality(quality)
+    }
+
+    fun dismissConnectionWarning() {
+        connectionMonitor.dismiss(SystemClock.uptimeMillis())
+        connectionWarning = null
+    }
+
+    fun retryPlayback() {
+        playbackErrorActionsVisible = false
+        errorMessage = null
+        playbackRetryAttempt = 0
+        player.seekTo(player.currentMediaItemIndex.coerceAtLeast(0), positionMs)
+        player.prepare()
+        player.play()
+    }
+
+    fun retryAtLowerQuality(quality: String) {
+        playbackErrorActionsVisible = false
+        errorMessage = null
+        playbackRetryAttempt = 0
+        selectQuality(quality)
+        player.prepare()
+        player.play()
+    }
+
     fun selectSubtitlesEnabled(enabled: Boolean) {
         subtitlesEnabled = enabled
         if (!enabled) selectedSubtitleOptionId = null
@@ -1800,6 +2034,17 @@ private class TvPlayerRuntime(
         // Deliberate checkpoint/replacement paths only sample the timeline. They must not arm a
         // now-stale future item in the small window before that playlist is invalidated.
         if (observeStall) updateNextEpisodePreload()
+        if (observeStall) {
+            connectionWarning = connectionMonitor.observe(
+                nowMs = SystemClock.uptimeMillis(),
+                buffering = isBuffering,
+                playbackIntended = player.playWhenReady &&
+                    player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE,
+                currentQuality = currentVideoHeight?.let { "${it}p" } ?: displayQuality,
+                currentBitrate = currentVideoBitrate,
+                availableQualities = availableQualityOptions,
+            )
+        }
         if (
             observeStall &&
             stallWatchdog.observe(
@@ -1849,6 +2094,7 @@ private class TvPlayerRuntime(
         advancePlaylistGeneration()
         timeoutJobs.values.forEach { it.cancel() }
         timeoutJobs.clear()
+        playbackRetryJob?.cancel()
         controller.detach()
         player.removeAnalyticsListener(analyticsListener)
         player.removeListener(playerListener)
@@ -2215,6 +2461,7 @@ private class TvPlayerRuntime(
             )
         ) {
             PlaybackErrorRecoveryDecision.REFRESH_SOURCES -> {
+                playbackErrorActionsVisible = false
                 automaticSourceRefreshAttempts += refreshUnit
                 automaticSourceRefreshInFlight = true
                 errorMessage = "Источник недоступен. Обновляем данные…"
@@ -2232,7 +2479,32 @@ private class TvPlayerRuntime(
             }
             PlaybackErrorRecoveryDecision.SHOW_ERROR -> {
                 errorMessage = fallbackMessage
+                playbackErrorActionsVisible = true
             }
+        }
+    }
+
+    private fun recoverCurrentPlaybackError(error: PlaybackException) {
+        val retryDelayMs = playbackRetryDelayMs(error, playbackRetryAttempt)
+        if (retryDelayMs == null) {
+            requestAutomaticSourceRefresh(userSafePlaybackError(error))
+            return
+        }
+        checkpoint()
+        val restartIndex = player.currentMediaItemIndex
+        val restartPositionMs = positionMs
+        playbackRetryAttempt++
+        playbackErrorActionsVisible = false
+        dispatch(PlayerIntent.ShowHud(SystemClock.uptimeMillis()))
+        errorMessage = "Соединение прервано. Повтор через ${retryDelayMs / 1_000} сек…"
+        player.pause()
+        playbackRetryJob?.cancel()
+        playbackRetryJob = scope.launch {
+            delay(retryDelayMs)
+            if (exitDelivered) return@launch
+            player.seekTo(restartIndex, restartPositionMs)
+            player.prepare()
+            player.play()
         }
     }
 
@@ -2369,6 +2641,20 @@ private class TvPlayerRuntime(
             .values
             .map { sameHeight -> sameHeight.maxBy(AdaptiveVideoTrack::bitrate) }
             .sortedByDescending(AdaptiveVideoTrack::height)
+    }
+
+    private fun updateCurrentVideoTrack(tracks: Tracks) {
+        val selectedFormat = tracks.groups
+            .asSequence()
+            .filter { it.type == C.TRACK_TYPE_VIDEO }
+            .flatMap { group ->
+                (0 until group.length).asSequence().mapNotNull { trackIndex ->
+                    group.getTrackFormat(trackIndex).takeIf { group.isTrackSelected(trackIndex) }
+                }
+            }
+            .firstOrNull()
+        currentVideoHeight = selectedFormat?.height?.takeIf { it > 0 }
+        currentVideoBitrate = selectedFormat?.bitrate?.takeIf { it > 0 }
     }
 
     private fun updateSelectableTextTracks(tracks: Tracks) {
@@ -2655,10 +2941,7 @@ internal fun isAutoQuality(label: String): Boolean =
     PlaybackQualityPolicy.isAutomatic(label)
 
 private fun userSafePlaybackError(error: PlaybackException): String {
-    val responseCode = generateSequence<Throwable>(error) { it.cause }
-        .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
-        .firstOrNull()
-        ?.responseCode
+    val responseCode = error.httpResponseCode()
     return when {
         responseCode in setOf(401, 403, 404, 410) ->
             "Ссылка источника устарела. Вернитесь в карточку и нажмите «Смотреть»."
@@ -2673,6 +2956,22 @@ private fun userSafePlaybackError(error: PlaybackException): String {
         else -> "Не удалось воспроизвести выбранный источник"
     }
 }
+
+internal fun playbackRetryDelayMs(error: PlaybackException, attempt: Int): Long? {
+    if (attempt !in 0..2) return null
+    val responseCode = error.httpResponseCode()
+    val retryable = responseCode == 408 || responseCode == 429 ||
+        responseCode != null && responseCode in 500..599 ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+    return if (retryable) 1_000L shl attempt else null
+}
+
+private fun PlaybackException.httpResponseCode(): Int? =
+    generateSequence<Throwable>(this) { it.cause }
+        .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+        .firstOrNull()
+        ?.responseCode
 
 private class TvMediaSessionCallback(
     private val runtime: TvPlayerRuntime,

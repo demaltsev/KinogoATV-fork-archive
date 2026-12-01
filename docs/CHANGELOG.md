@@ -9,6 +9,32 @@
 
 ## [Unreleased]
 
+- Интерфейс переведён на чёрно-красную TV-тему: icon-only rail в порядке Поиск / Главная /
+  Каталог / Закладки / История / Настройки, красный poster focus и безтекстовый cinema mark
+  во всех launcher/adaptive/banner density resources. Старые `KINOGO`, `for Android TV`,
+  heart mark и `ATV` badge удалены из пользовательского branding.
+- Главная вместо одной grid показывает две horizontal lazy-ленты: `Топ за 3 дня` и
+  `Новинки`. У них отдельные feed state, paging/loading/error и scroll, общий filter state,
+  stable-ID focus restoration и прежняя сериализация server xSort transactions.
+- Пользовательская секция `Оригинальный web-плеер` и запуск provider WebView удалены из
+  pre-play selector. Native source/voice/season/episode/quality matrix и внутренние provider
+  adapters сохранены.
+- Voiceover drawer плеера использует три равных столбца, vertical scroll и deterministic
+  four-way D-pad без wrap на неполной строке; выбранная озвучка получает focus при открытии.
+- Добавлен `PlaybackConnectionMonitor`: rolling average пяти реальных Media3 bandwidth
+  estimates, sustained-buffer classification, actual Mbps, следующий реально доступный
+  lower quality, cooldown и auto-dismiss. Quality switch использует существующий native
+  механизм с сохранением позиции, озвучки, subtitle и episode state.
+- Retryable network/HTTP errors используют bounded backoff `1/2/4 s`, затем прежний
+  одноразовый fresh-source recovery. Expired 401/403/404/410 и decoder errors не выдаются за
+  медленный интернет и не повторяют старый URL. Terminal state остаётся в плеере и даёт
+  явные действия retry, lower actual quality и возврата в карточку.
+- Добавлены unit guards порядка rail, horizontal row, неполной voice grid, throughput/
+  recommendation и bounded retry. Реальный TV/ADB не использовался; D-pad, actual manifest
+  switching и network overlay runtime остаются pending hardware verification.
+- Canonical `testDebugUnitTest lintDebug assembleDebug` прошёл за 1 мин 36 с: 96 suites /
+  499 tests, 0 failures/errors/skips, lint 0 errors / 16 version-only advisories, debug APK
+  собран. Новый hardware baseline не назначался.
 - Добавлена самостоятельная памятка по восстановлению и обновлению Gradle checksums после
   очистки кэша или изменения dependencies/toolchain.
 - Зафиксирован и обойдён host crash Android Emulator 36.4.9 (R-047): embedded Running

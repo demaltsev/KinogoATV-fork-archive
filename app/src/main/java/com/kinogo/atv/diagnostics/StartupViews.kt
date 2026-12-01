@@ -25,7 +25,7 @@ internal data class NativeStartupHost(
     val diagnosticsButton: Button,
 )
 
-internal const val STARTUP_APP_TITLE = "KinogoATV"
+internal const val STARTUP_APP_TITLE = "Кинотеатр"
 
 internal object StartupViews {
     fun loading(context: Context): NativeStartupHost {
@@ -92,7 +92,7 @@ internal object StartupViews {
             setPadding(context.dp(54), context.dp(32), context.dp(54), context.dp(30))
         }
         root.addView(
-            text(context, "KinogoATV не смог запуститься", 34f, Color.WHITE).apply {
+            text(context, "Приложение не смогло запуститься", 34f, Color.WHITE).apply {
                 typeface = Typeface.DEFAULT_BOLD
             },
             linearMatchWrap(),

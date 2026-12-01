@@ -209,7 +209,7 @@ private fun HistoryManagementDialog(
             Surface(
                 modifier = Modifier.width(720.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFF213842),
+                color = Color(0xFF141414),
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                 shadowElevation = 26.dp,
             ) {

@@ -44,7 +44,7 @@ fun PlaybackPreparationScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .background(Color(0xFF17262E))
+                .background(Color.Black)
                 .padding(48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -52,7 +52,7 @@ fun PlaybackPreparationScreen(
             Column(
                 modifier = Modifier
                     .width(620.dp)
-                    .background(Color(0xE6213842))
+                    .background(Color(0xF0141414))
                     .padding(horizontal = 38.dp, vertical = 34.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),

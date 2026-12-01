@@ -200,7 +200,7 @@ private fun RowScope.CategoryDropdown(
             modifier = Modifier
                 .widthIn(min = 250.dp, max = 340.dp)
                 .heightIn(max = 430.dp)
-                .background(Color(0xFF263D48)),
+                .background(Color(0xFF181818)),
         ) {
             CatalogCategoryGroup.entries.forEach { group ->
                 val groupItems = categories.filter { it.group == group }
@@ -290,7 +290,7 @@ private fun <T> RowScope.FilterDropdown(
             modifier = Modifier
                 .widthIn(min = 190.dp, max = 360.dp)
                 .heightIn(max = 430.dp)
-                .background(Color(0xFF263D48)),
+                .background(Color(0xFF181818)),
         ) {
             options.forEach { option ->
                 CatalogDropdownMenuItem(

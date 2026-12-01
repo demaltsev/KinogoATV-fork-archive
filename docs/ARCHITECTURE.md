@@ -1,6 +1,6 @@
 # Архитектура KinogoATV
 
-Последнее обновление: **12 октября 2026 года**.
+Последнее обновление: **1 декабря 2026 года**.
 
 ## Цели архитектуры
 
@@ -10,7 +10,7 @@ KinogoATV — TV-only приложение, которое:
 - работает обычным D-pad-пультом;
 - не привязывает данные пользователя к одному изменчивому домену;
 - использует единый нативный Media3-плеер для явно разобранных источников;
-- сохраняет web-плеер только как изолированный явный fallback;
+- сохраняет provider WebView только как изолированный внутренний compatibility-код;
 - не ослабляет сетевую защиту ради доступности контента.
 
 ## Путь запуска
@@ -25,7 +25,6 @@ flowchart TD
     E --> G["Playback preparation"]
     E --> U["Registration / update orchestration"]
     G --> H["TvPlayerScreen: Media3"]
-    G --> I["ProviderEmbedPlayerScreen: explicit Web fallback"]
 ```
 
 Ключевые файлы:
@@ -71,8 +70,9 @@ flowchart TD
 или сетевые URL.
 
 Визуальный контракт UI вынесен в [`UI_DESIGN.md`](UI_DESIGN.md). Текущая реализация
-использует фиксированный тёмно-стальной navigation rail, более светлый стальной content
-frame, бирюзовый focus/active color и общую шестиколоночную сетку постеров. Эти параметры
+использует фиксированный чёрный icon-only navigation rail шириной 64 dp, чёрный content
+frame, красный active color, белый focus outline, горизонтальные Home rows и общую
+шестиколоночную сетку остальных каталожных разделов. Эти параметры
 являются частью TV focus graph, а не только декоративной темой: произвольная замена размеров
 или плавающая панель может сделать D-pad-переходы неоднозначными.
 
@@ -83,13 +83,13 @@ frame, бирюзовый focus/active color и общую шестиколон�
 ```mermaid
 flowchart LR
     A["MirrorRegistry"] --> B["active HTTPS origin"]
-    B --> C["Home / Catalog / Search feed state"]
+    B --> C["Home Top / Home New / Catalog / Search feed state"]
     C --> D["CatalogQuery + KinogoRoutes"]
     D --> E["HtmlCatalogRepository: serialized xSort"]
     E --> F["KinogoSessionHttpClient + safe HTML policy"]
     F --> G["KinogoHtmlParser"]
     G --> H["CatalogItem / CatalogControls"]
-    H --> I["Shared TvPosterGrid"]
+    H --> I["Shared PosterCard: TvPosterRow / TvPosterGrid"]
 ```
 
 `CatalogItem.relativePath` не содержит домен. При смене зеркала тот же объект можно запросить
@@ -131,12 +131,15 @@ Android TV HTTP/2-соединение зависало в ожидании resp
 `appliedQuery` инвалидируется после сетевого сбоя, отмены coroutine и любой незавершённой
 transaction; общий repository `Mutex` при этом сохраняется.
 
-`KinogoAppRoot` владеет тремя независимыми `CatalogFeedState`: Home, Catalog и Search.
-Каждая лента хранит собственные query, items, controls, `nextPage`, loading/error,
+`KinogoAppRoot` владеет четырьмя независимыми `CatalogFeedState`: Home Top, Home New,
+Catalog и Search. Home Top использует `TOP_3_DAYS`, Home New — allowlisted `NEW_RELEASES`;
+общие Home filters перезапускают обе query. Каждая лента хранит собственные query, items,
+controls, `nextPage`, loading/error,
 origin и generation. Дозагрузка главной, каталога и поиска сохраняет identity и
-делает GET точного page-route в той же cookie-сессии. Общий `TvPosterGrid` задаёт
-одинаковую шестиколоночную раскладку, стабильные D-pad-переходы и ранний
-query-aware preload для всех трёх лент: следующая страница запрашивается, когда под строкой
+делает GET точного page-route в той же cookie-сессии. `TvPosterRow` задаёт независимый
+horizontal scroll двух Home sections; общий `TvPosterGrid` сохраняет шестиколоночную
+раскладку остальных feeds, stable D-pad и ранний query-aware preload: следующая страница
+запрашивается, когда под строкой
 фокуса остаётся меньше двух загруженных строк. Focus coroutine отменяется при смене identity
 либо удалении её target, но не при обычном append, а offscreen-переход сдвигает viewport на
 одну строку. Reset той же ленты отменяет её устаревший request job. При смене фильтра Home
@@ -144,7 +147,7 @@ query-aware preload для всех трёх лент: следующая стр
 замены и при transient failure; Search и любая смена origin очищают старую выдачу.
 
 Root также владеет stable ID последней сфокусированной карточки отдельно для Home,
-Catalog, Search, Bookmarks и History. Общая сетка восстанавливает preferred ID только если
+Catalog, Search, Bookmarks и History. Общие row/grid-компоненты восстанавливают preferred ID только если
 он ещё присутствует в текущей identity; иначе применяется обычный first-item/input focus.
 Append не сбрасывает preferred target, а смена category/filter/query обнуляет только ID
 соответствующей ленты. Поэтому Details Back возвращает не только destination/state, но и
@@ -152,7 +155,8 @@ Append не сбрасывает preferred target, а смена category/filter
 
 Начальная загрузка имеет явный приоритет. После первой страницы Home автоматически цепляет
 только строго возрастающие `nextPage`, пока `distinctBy(CatalogItem::id)` не даст минимум
-18 карточек (`3 × 6`) либо сервер не исчерпает страницы. Невидимого прогрева Catalog больше
+18 карточек как ограниченный стартовый row buffer либо сервер не исчерпает страницы.
+То же правило применяется независимо к Top и New. Невидимого прогрева Catalog больше
 нет: он конкурировал с видимой лентой за общую stateful xSort-сессию. Первая страница
 Catalog запрашивается только при явном входе пользователя, с неизменной default-категорией
 `CatalogCategory.NEW_RELEASES` (`/novinki/`).
@@ -202,14 +206,10 @@ flowchart TD
     C --> D["ProviderEmbedDocumentClient + staged URL policy"]
     D --> E["Cinemar / Collaps native adapters"]
     E --> F["PlaybackMediaPlan"]
-    C --> G["Validated web fallbacks"]
     D --> H["Optional official-gateway recovery"]
     H --> E
-    H --> G
     F --> I["Playback source selection"]
-    G --> I
     I --> J["Media3 TvPlayerScreen"]
-    I --> K["Explicit provider WebView"]
 ```
 
 Все media/embed/subtitle URL живут только в памяти подготовленной сессии. История сохраняет
@@ -510,7 +510,8 @@ device-bound.
 4. Преобразовать в `PlaybackMediaPlan` через отдельный mapper.
 5. Подключить в `KinogoPlaybackPreparationService`.
 6. Добавить redacted fixtures и negative security tests.
-7. Сохранить явный web fallback там, где native plan построить нельзя.
+7. Сохранить WebView security boundary как внутренний compatibility-код, не добавляя
+   пользовательский web-route.
 
 ### Новый экран
 

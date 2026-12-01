@@ -6,6 +6,21 @@ import org.junit.Test
 
 class KinogoNavigationRailTest {
     @Test
+    fun `rail destinations keep the required order`() {
+        assertEquals(
+            listOf(
+                TvDestination.Search,
+                TvDestination.Home,
+                TvDestination.Catalog,
+                TvDestination.Favorites,
+                TvDestination.History,
+                TvDestination.Settings,
+            ),
+            TvDestination.entries,
+        )
+    }
+
+    @Test
     fun `brand exposes about action to dpad semantics`() {
         assertEquals("О программе", RAIL_ABOUT_CONTENT_DESCRIPTION)
     }
