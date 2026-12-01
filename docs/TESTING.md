@@ -9,8 +9,10 @@ R-048 добавляет `TvPosterGridDpadTest`: из первой карточ�
 `assembleDebugAndroidTest`; `connectedDebugAndroidTest` на пользовательском TV не запускается.
 Цвет иконок по-прежнему задаётся tint rail, а два новых vector resources проверяются Android
 resource compiler/lint. Реальная геометрия и key repeat на TV остаются ручной приёмкой.
-`testDebugUnitTest assembleDebugAndroidTest` прошёл за 43 с; обязательный canonical
-`testDebugUnitTest lintDebug assembleDebug` — за 1 мин 11 с, 88 suites / 475 tests,
+`KinogoTvInitialFocusTest` дополнительно фиксирует, что декоративная иконка над rail не
+входит в D-pad focus graph и не открывает About.
+Обязательный `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest` прошёл за
+1 мин 2 с, 88 suites / 474 tests,
 lint 0 errors / 16 version-only advisories.
 
 Автоматические guards покрывают точный порядок rail, focus общей Home/Catalog grid,
@@ -801,7 +803,7 @@ CI, signed manifest и publication зафиксированы выше. Он о�
 | Lazy/session-owned/single-flight resolver | `CinemarDeferredGrantRegistryTest`, `CinemarDeferredGrantPlaybackPlanTest` | KIVI selected-unit Media3 open verified; concurrent-open runtime not isolated separately |
 | True source-destination Back | `KinogoTvInitialFocusTest` + source navigation guards | Player → Details → History verified; History/Search non-first focus verified |
 | Search query/results/focus + 10 recent | `SearchHistoryStoreTest`, `TvPosterGridTest` | `Chris` + second result restored; recent row verified |
-| About first + focusable logo | `SettingsScreenDpadTest`, `KinogoNavigationRailTest` | Final local canonical run green; TV reachability pending |
+| Исторический About | удалён из current source | C-007 evidence сохранено только как история; rail-иконка теперь нефокусируемая |
 | Web fallback pause/flush-before-dispose | `CinemarWebViewRecoveryStateTest` | Fullscreen launch + Back → Details → History passed; actual same-profile playlist item/position reopen pending |
 | Signed manifest schema/signature/expiry | `SignedUpdateManifestParserTest` | Exact local manifest verified; commit/live endpoint pending |
 | Multi-endpoint agreement/download fallback | `SignedManifestUpdateClientTest`, `FallbackAppUpdateClientTest` | Final local canonical run green; live outage scenario + OS confirmation pending |

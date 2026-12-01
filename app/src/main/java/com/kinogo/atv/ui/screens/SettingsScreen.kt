@@ -133,7 +133,7 @@ fun SettingsScreen(
             TvSectionTitle(text = "Настройки", trailing = "TV-профиль")
             LazyColumn(
                 modifier = Modifier.testTag("settings-list"),
-                contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 10.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 2.dp, top = 14.dp, end = 10.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 item(key = "account-heading") {

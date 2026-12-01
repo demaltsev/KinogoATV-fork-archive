@@ -48,7 +48,6 @@ import com.kinogo.atv.ui.model.RegistrationUiModel
 import com.kinogo.atv.ui.model.SettingSectionUiModel
 import com.kinogo.atv.ui.model.TvDestination
 import com.kinogo.atv.ui.screens.CatalogScreen
-import com.kinogo.atv.ui.screens.AboutDialog
 import com.kinogo.atv.ui.screens.DetailsScreen
 import com.kinogo.atv.ui.screens.BookmarksScreen
 import com.kinogo.atv.ui.screens.HistoryScreen
@@ -184,9 +183,6 @@ fun KinogoTvApp(
     onRegistrationAcceptRules: () -> Unit = {},
     onRegistrationRefreshCaptcha: () -> Unit = {},
     onRegistrationSubmit: (RegistrationSubmissionUiInput) -> Unit = {},
-    appVersionName: String = "—",
-    onDonateOpen: () -> Unit = {},
-    onRepositoryOpen: () -> Unit = {},
     settingsSections: List<SettingSectionUiModel> = KinogoFixtures.settings,
     highContrast: Boolean = false,
     reduceMotion: Boolean = false,
@@ -197,7 +193,6 @@ fun KinogoTvApp(
     var destinationName by rememberSaveable { mutableStateOf(initialDestination.name) }
     var selectedDetailsId by rememberSaveable { mutableStateOf(initialDetailsId) }
     var showExitConfirmation by rememberSaveable { mutableStateOf(false) }
-    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
     var suppressInitialContentFocus by remember {
         mutableStateOf(initialDetailsId == null)
     }
@@ -251,7 +246,6 @@ fun KinogoTvApp(
             Row(modifier = Modifier.fillMaxSize()) {
                 KinogoNavigationRail(
                     selected = destination,
-                    onAboutRequested = { showAboutDialog = true },
                     onSelected = {
                         suppressInitialContentFocus = false
                         selectedDetailsId = null
@@ -404,14 +398,6 @@ fun KinogoTvApp(
                 ExitConfirmationDialog(
                     onStay = { showExitConfirmation = false },
                     onExit = onExitConfirmed,
-                )
-            }
-            if (showAboutDialog) {
-                AboutDialog(
-                    versionName = appVersionName,
-                    onDonate = onDonateOpen,
-                    onRepository = onRepositoryOpen,
-                    onDismiss = { showAboutDialog = false },
                 )
             }
         }

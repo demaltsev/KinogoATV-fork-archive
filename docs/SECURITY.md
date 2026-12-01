@@ -278,19 +278,15 @@ GitHub Release assets с SHA-256, а не как Git blobs. Regular latest relea
 содержит exact asset `KinogoATV-0.5.2-code16.apk`; update manifest хранит только публичные
 release/transport URLs и подписанные метаданные, но не credentials, tokens или private key.
 
-### About и поддержка автора
+### Исторический About и поддержка автора
 
-`app/src/main/res/drawable-nodpi/donate_qr.png` предоставлен непосредственно владельцем
-репозитория и сохранён без изменений. Зафиксированный SHA-256:
+Удалённый `donate_qr.png` был предоставлен непосредственно владельцем репозитория.
+Его исторический SHA-256:
 `C8DCA7846A344DC83563BA338AB6691286C482A3E612C3083F0CB2D6D042BEEE`.
 Это provenance конкретного asset, а не доверие к медиа-источникам.
 
-External actions из About принимают не произвольный URL, а только exact allowlist:
-`https://donate.stream/donate_6a60559cd9e35` и
-`https://github.com/reziarlleh/KinogoATV`. Donation необязателен, не разблокирует функции и
-не передаёт в Donate.Stream account, cookies или историю просмотра.
-На KIVI обе ссылки открылись во внешнем Yandex TV browser; это подтверждает intent routing,
-но не расширяет allowlist и не наделяет browser дополнительным доверием.
+Текущий UI больше не содержит About dialog, QR asset, donation/repository actions или
+внешних intent из rail. Ни один URL этого исторического блока не открывается из текущего приложения.
 
 Публичный README обязан явно говорить, что KinogoATV — неофициальный неаффилированный
 клиент, а репозиторий не хранит/не раздаёт видео. Пока нет явно выбранного

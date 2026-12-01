@@ -1,11 +1,8 @@
 package com.kinogo.atv
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.util.Log
-import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -123,8 +120,6 @@ private val Context.kinogoDataStore by preferencesDataStore(name = "kinogo_tv_st
 private const val APP_ROOT_LOG_TAG = "KinogoAppRoot"
 private const val PLAYBACK_DETAIL_RETRY_DELAY_MS = 350L
 private const val HOME_INITIAL_PRELOAD_ROWS = 3
-private const val DONATE_URL = "https://donate.stream/donate_6a60559cd9e35"
-private const val REPOSITORY_URL = "https://github.com/reziarlleh/KinogoATV"
 
 /**
  * Home starts with the focused first row, so three rows keep two complete rows ready below it.
@@ -1968,13 +1963,6 @@ fun KinogoAppRoot() {
             onRegistrationAcceptRules = ::acceptRegistrationRules,
             onRegistrationRefreshCaptcha = ::requestRegistration,
             onRegistrationSubmit = ::submitRegistration,
-            appVersionName = BuildConfig.VERSION_NAME,
-            onDonateOpen = {
-                activity?.openTrustedExternalUrl(DONATE_URL)
-            },
-            onRepositoryOpen = {
-                activity?.openTrustedExternalUrl(REPOSITORY_URL)
-            },
             settingsSections = KinogoFixtures.settings.withPreferences(tvPreferences),
             highContrast = tvPreferences.highContrast,
             reduceMotion = tvPreferences.reduceMotion,
@@ -2004,16 +1992,6 @@ private fun RegistrationPage.toRegistrationUiModel(
     requiresConsent = form.consent != null,
     consentLabel = form.consent?.label ?: "Я принимаю правила сайта",
 )
-
-private fun Activity.openTrustedExternalUrl(rawUrl: String) {
-    if (rawUrl !in setOf(DONATE_URL, REPOSITORY_URL)) return
-    val intent = Intent(Intent.ACTION_VIEW, rawUrl.toUri())
-    try {
-        startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        // Android TV builds without a browser keep the About dialog open instead of crashing.
-    }
-}
 
 internal suspend fun resolveFreshDirectPlan(
     resolver: DirectMediaResolver,

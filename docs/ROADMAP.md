@@ -74,7 +74,7 @@ S1E1 «Галактики» после reboot, владелец подтверд
 - Доказать actual Web fallback resume в тот же playlist item/position; исторически
   подтверждены только fullscreen launch и Back → Details → History. Не считать это
   cross-device/native sync.
-- Проверить rail cinema mark, cold focus без focus steal, category/filter/search flows,
+- Проверить нефокусируемую rail-иконку, cold focus без focus steal, category/filter/search flows,
   длинную Home/Catalog/Search pagination и live combinations подборки/года/страны.
 - Проверить registration form/CAPTCHA refresh/rejection и live submit; rules
   default-decline/explicit-accept уже подтвержден instrumentation.
@@ -167,8 +167,8 @@ evidence указан в `PROJECT_STATE.md`.
   подтверждает minimum-SDK Compose/D-pad contracts в emulator, но не заменяет реальный TV.
 
 - Native Android TV shell и launcher tile.
-- Детерминированный TV branding с безтекстовым красно-чёрным cinema mark для rail,
-  TV banner, legacy и adaptive launcher assets.
+- Детерминированный TV branding с единым предоставленным artwork для rail, TV banner,
+  legacy и adaptive launcher assets; rail-иконка нефокусируемая.
 - Edge-to-edge black/red каркас, 64 dp icon-only rail и общая poster card.
 - Главная без hero и дублирующей истории: единая шестиколоночная grid и xSort-управление.
 - Объединённый category dropdown фильмов/сериалов; каталог по умолчанию открывает `Новинки`.

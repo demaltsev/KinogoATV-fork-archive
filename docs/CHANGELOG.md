@@ -9,6 +9,12 @@
 
 ## [Unreleased]
 
+- Иконка внутри приложения, legacy/adaptive launcher и Android TV banner заменена на
+  предоставленное SVG-artwork во всех density; генератор assets обновлён тем же контрактом.
+- Иконка в rail стала декоративной и нефокусируемой; оставшийся About dialog, неиспользуемый
+  donation QR и внешние действия удалены.
+- Верхний отступ списка Настроек увеличен до `14 dp`, поэтому account heading и первая
+  карточка не перекрывают заголовок раздела при начальном фокусе.
 - Исправлена D-pad-навигация общей сетки Каталога, Поиска, Закладок и Истории: видимый
   соседний постер получает фокус сразу, а повторные события не отменяют незавершённый
   переход к следующей невидимой строке (R-048).
@@ -45,9 +51,9 @@
 - Добавлены unit guards порядка rail, poster grid, удаления зеркал, неполной voice grid, throughput/
   recommendation и bounded retry. Реальный TV/ADB не использовался; D-pad, actual manifest
   switching и network overlay runtime остаются pending hardware verification.
-- Canonical `testDebugUnitTest lintDebug assembleDebug` прошёл за 1 мин 11 с: 88 suites /
-  475 tests, 0 failures/errors/skips, lint 0 errors / 16 version-only advisories, debug APK
-  собран; отдельный test APK с Compose D-pad regression также собран. Новый hardware
+- Canonical `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest` прошёл за
+  1 мин 2 с: 88 suites / 474 tests, 0 failures/errors/skips, lint 0 errors / 16
+  version-only advisories, debug и test APK собраны. Новый hardware
   baseline не назначался.
 - Добавлена самостоятельная памятка по восстановлению и обновлению Gradle checksums после
   очистки кэша или изменения dependencies/toolchain.

@@ -49,7 +49,6 @@ fun KinogoNavigationRail(
     selected: TvDestination,
     onSelected: (TvDestination) -> Unit,
     modifier: Modifier = Modifier,
-    onAboutRequested: () -> Unit = {},
     requestInitialFocus: Boolean = false,
 ) {
     val destinations = TvDestination.entries
@@ -87,7 +86,7 @@ fun KinogoNavigationRail(
                 .padding(horizontal = 7.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            RailBrand(onClick = onAboutRequested)
+            RailBrand()
             Spacer(Modifier.size(2.dp))
             destinations.forEachIndexed { index, destination ->
                 NavigationRailItem(
@@ -103,29 +102,18 @@ fun KinogoNavigationRail(
 }
 
 @Composable
-private fun RailBrand(onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .size(50.dp)
-            .onFocusChanged { focused = it.isFocused }
-            .semantics { contentDescription = RAIL_ABOUT_CONTENT_DESCRIPTION },
-        shape = RoundedCornerShape(12.dp),
-        color = if (focused) Color(0xFF242424) else Color.Transparent,
-        border = if (focused) BorderStroke(2.dp, Color.White) else null,
+private fun RailBrand() {
+    Box(
+        modifier = Modifier.size(50.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(R.drawable.ic_cinema_mark),
-                contentDescription = null,
-                modifier = Modifier.size(34.dp),
-            )
-        }
+        Image(
+            painter = painterResource(R.drawable.ic_cinema_mark),
+            contentDescription = null,
+            modifier = Modifier.size(34.dp),
+        )
     }
 }
-
-internal const val RAIL_ABOUT_CONTENT_DESCRIPTION = "О программе"
 
 @Composable
 private fun NavigationRailItem(

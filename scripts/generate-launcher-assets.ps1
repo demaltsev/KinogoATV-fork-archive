@@ -20,6 +20,7 @@ function Save-ResizedMark {
         [int]$Width,
         [int]$Height,
         [bool]$BlackBackground,
+        [double]$Scale = 1.0,
         [string]$OutputPath
     )
 
@@ -36,7 +37,7 @@ function Save-ResizedMark {
                 [System.Drawing.Color]::Transparent
             })
         )
-        $markSize = if ($BlackBackground) { [Math]::Floor($Height * 0.8) } else { $Width }
+        $markSize = [Math]::Floor([Math]::Min($Width, $Height) * $Scale)
         $bounds = [System.Drawing.RectangleF]::new(
             ($Width - $markSize) / 2.0,
             ($Height - $markSize) / 2.0,
@@ -69,7 +70,7 @@ try {
     foreach ($density in $bannerSizes.Keys) {
         $size = $bannerSizes[$density]
         Save-ResizedMark -Mark $mark -Width $size[0] -Height $size[1] `
-            -BlackBackground $true `
+            -BlackBackground $true -Scale 0.8 `
             -OutputPath (Join-Path $resourceRoot "mipmap-$density\tv_banner.png")
     }
 
@@ -79,7 +80,7 @@ try {
     foreach ($density in $launcherSizes.Keys) {
         $size = $launcherSizes[$density]
         Save-ResizedMark -Mark $mark -Width $size -Height $size `
-            -BlackBackground $false `
+            -BlackBackground $false -Scale 1.0 `
             -OutputPath (Join-Path $resourceRoot "mipmap-$density\ic_launcher.png")
     }
 
@@ -89,7 +90,7 @@ try {
     foreach ($density in $foregroundSizes.Keys) {
         $size = $foregroundSizes[$density]
         Save-ResizedMark -Mark $mark -Width $size -Height $size `
-            -BlackBackground $false `
+            -BlackBackground $false -Scale 1.0 `
             -OutputPath (Join-Path $resourceRoot "drawable-$density\ic_launcher_foreground_atv.png")
     }
 }
@@ -97,4 +98,4 @@ finally {
     $mark.Dispose()
 }
 
-Write-Host "Generated cinema-mark Android TV banner and launcher icons under $resourceRoot"
+Write-Host "Generated app-mark Android TV banner and launcher icons under $resourceRoot"

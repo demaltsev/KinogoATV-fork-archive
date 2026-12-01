@@ -1483,6 +1483,21 @@ C-002 нельзя переименовывать в B-002 и помечать b
 - Runtime verification: TV/ADB не использовались.
 - Rollback point: `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`.
 
+### R-051 — Первая карточка Настроек заходила под заголовок
+
+- Статус: Resolved in source; hardware verification pending.
+- Обнаружено: 1 декабря 2026 года по пользовательскому скриншоту.
+- Affected version/commit: текущий redesign working tree.
+- Last-known-good version/commit/tag: неизвестен для новой компоновки Настроек.
+- Причина: `LazyColumn` имел только `2 dp` сверху; initial account focus/bring-into-view
+  поднимал heading и карточку вплотную под внешний `TvSectionTitle`.
+- Исправление: постоянный верхний content padding списка увеличен до `14 dp`.
+- Protective test: Settings Compose tests и Android test APK компилируются; точная geometry
+  требует TV/эмулятор screenshot.
+- Runtime verification: TV/ADB не использовались.
+- Rollback point: текущий `HEAD` до working-tree правки; published `0.6.3/code23` не является
+  baseline redesign.
+
 ## Шаблон новой записи
 
 ```markdown

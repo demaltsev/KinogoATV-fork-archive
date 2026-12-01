@@ -7,8 +7,9 @@
 Rollback point перед изменениями: `77193f751e3847f99bea6d16372e06c3a9abe469`
 (`0.6.3/code23`). Версия приложения и опубликованный release не менялись.
 
-Текущий working tree переводит UI на чёрно-красную TV-тему с icon-only rail, едиными
-постерами и безтекстовым cinema mark. Главная возвращена к общей шестиколоночной сетке;
+Текущий working tree переводит UI на чёрно-красную TV-тему с icon-only rail и едиными
+постерами. Предоставленное SVG-artwork используется в rail, legacy/adaptive launcher и TV
+banner; rail-иконка декоративная и нефокусируемая. Главная возвращена к общей шестиколоночной сетке;
 экспериментальные ленты `Топ за 3 дня` и `Новинки` удалены, прежние filters/xSort,
 bookmarks, history и settings сохранены. Пользовательский выбор provider WebView удалён: selector запускает только
 подготовленный native Media3 plan. Выбор озвучки имеет три столбца и детерминированную
@@ -24,7 +25,7 @@ icons заменены на цельные vector drawables, focus fill осно
 Из Настроек удалены раздел «О программе» и все элементы проверки обновлений. Runtime updater,
 GitHub Release client, APK verifier/installer bridge, permission unknown-sources и его
 `FileProvider` удалены: приложение больше не обращается к GitHub для поиска собственных
-обновлений. Диалог сведений остаётся доступен через cinema mark в rail. Источники и зеркала
+обновлений. Диалог сведений и действие иконки rail удалены. Источники и зеркала
 можно удалить через details dialog; удалённый origin сохраняется как tombstone и не
 возвращается из discovery до явного ручного добавления. Focused Switch больше не рисует
 белый thumb на белом track.
@@ -37,11 +38,11 @@ voiceover, subtitle, season и episode. Retryable connection/timeout и HTTP 408
 получают ограниченный backoff 1/2/4 секунды, после чего остаётся прежний одноразовый
 fresh-source recovery; экран не закрывается автоматически.
 
-Canonical `testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=1
-'-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 11 с**:
-**88 suites / 475 tests**, 0 failures/errors/skips; lint **0 errors / 16 version-only
-advisories**; debug APK собран. Exact debug APK: **47 931 958 bytes**, SHA-256
-`3111BAE53ED6D48983C5DAFE088B1F4ABA7E292BEABAE1CE099A6289C121F7A1`.
+Canonical `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --no-daemon
+--max-workers=1 '-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 2 с**:
+**88 suites / 474 tests**, 0 failures/errors/skips; lint **0 errors / 16 version-only
+advisories**; debug и test APK собраны. Exact debug APK: **48 552 319 bytes**, SHA-256
+`C839F083550D93CCA9E82A0DEF246C152472477A8EED052E1F55F441A81D32C4`.
 Это debug-key artifact, он не обновит stable-signed установку.
 
 Реальный TV, ADB и instrumentation не запускались. Поэтому geometry/focus на конкретном
@@ -408,7 +409,7 @@ Rollback APK допустим только с совместимой подпи�
 | Web fallback | C-007 launch/Back smoke passed; resume pending | D-pad выбрал original Cinemar WebView, fullscreen открылся и Back вернул Details → History; actual playlist/position reopen не доказан |
 | Настройки | C-010 source/unit PASS; runtime pending | Async update/mirror/account controls сохраняют focusable node; update action имеет Compose focus test |
 | Обновления | C-014 source/unit/Release/public client/APK PASS; in-app runtime **PENDING** | GitHub latest stable numeric x.y.z, без update manifests/expiry; SHA/package/version/code/прежний signer обязательны |
-| About | C-007 placement/logo source fix; TV pending | Первая крупная Settings card и focusable rail logo; C-006 QR/external-link smoke исторический |
+| Иконка | Working tree source/build PASS; TV pending | Единое предоставленное artwork в rail, legacy/adaptive launcher и TV banner; rail image нефокусируемое |
 | CI | C-014 local/PR/main PASS | Canonical 91 suite / 483 tests, lint 0 errors; PR/main CI 37652540409/37653793848; удалён setup-android tools, Pages workflow удалён |
 
 ## Проверка C-013
