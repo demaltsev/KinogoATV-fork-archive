@@ -342,7 +342,7 @@ private fun AboutSettingsButton(
             .onFocusChanged { focused = it.isFocused }
             .testTag("settings-about"),
         shape = RoundedCornerShape(10.dp),
-        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF181818),
+        color = if (focused) SettingsFocusColor else Color(0xFF181818),
         border = BorderStroke(
             if (focused) 3.dp else 1.dp,
             if (focused) Color.White else Color(0xFF5A7A85),
@@ -369,7 +369,7 @@ private fun AboutSettingsButton(
                 )
                 Text(
                     text = "Версия, информация о проекте и поддержка автора",
-                    color = if (focused) Color(0xFF242424) else Color(0xFFB3B3B3),
+                    color = if (focused) Color(0xFFE6D5D6) else Color(0xFFB3B3B3),
                     fontSize = 11.sp,
                 )
             }
@@ -882,7 +882,7 @@ private fun SettingRow(
                 if (item.control == SettingControlUi.SWITCH) role = Role.Switch
             },
         shape = RoundedCornerShape(12.dp),
-        color = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF181818),
+        color = if (focused) SettingsFocusColor else Color(0xFF181818),
         border = BorderStroke(
             if (focused) 3.dp else 1.dp,
             if (focused) Color.White else Color(0xFF4A4A4A),
@@ -890,7 +890,7 @@ private fun SettingRow(
         shadowElevation = if (focused) 12.dp else 0.dp,
     ) {
         val foreground = Color.White
-        val secondary = if (focused) Color(0xFF242424) else Color(0xFFB3B3B3)
+        val secondary = if (focused) Color(0xFFE6D5D6) else Color(0xFFB3B3B3)
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -968,6 +968,8 @@ private fun SettingRow(
         )
     }
 }
+
+private val SettingsFocusColor = Color(0xFF7A2025)
 
 @Composable
 private fun SettingOptionsDialog(

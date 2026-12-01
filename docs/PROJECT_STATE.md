@@ -14,6 +14,13 @@ Rollback point перед изменениями: `77193f751e3847f99bea6d16372e0
 подготовленный native Media3 plan. Выбор озвучки имеет три столбца и детерминированную
 четырёхстороннюю D-pad-навигацию.
 
+После пользовательской проверки исправлен R-048: общая poster grid синхронно передаёт
+фокус уже видимой соседней карточке и не даёт key repeat отменить offscreen-переход; поэтому
+стрелки снова двигают рамку выбора, а не только прокручивают фильмы. History/Settings rail
+icons заменены на цельные vector drawables, focus fill основных строк Настроек приглушён до
+`#7A2025`. Rollback до этой узкой правки — `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`;
+версия приложения не менялась.
+
 Media3 bandwidth estimates собираются в rolling average без отдельного speed test.
 Предупреждение появляется только после устойчивой буферизации, показывает скорость лишь
 при наличии реального estimate и предлагает ближайшее более низкое фактически доступное качество.
@@ -23,10 +30,10 @@ voiceover, subtitle, season и episode. Retryable connection/timeout и HTTP 408
 fresh-source recovery; экран не закрывается автоматически.
 
 Canonical `testDebugUnitTest lintDebug assembleDebug --no-daemon --max-workers=1
-'-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 36 с**:
+'-Pkotlin.compiler.execution.strategy=in-process'` — **SUCCESS за 1 мин 22 с**:
 **96 suites / 499 tests**, 0 failures/errors/skips; lint **0 errors / 16 version-only
-advisories**; debug APK собран. Exact debug APK: **48 078 594 bytes**, SHA-256
-`73ECAC7DBD4C119F3A40D63B50332DB6C6792F04A0F939C079FE80FD5A09AD53`.
+advisories**; debug APK собран. Exact debug APK: **48 080 005 bytes**, SHA-256
+`F871A05ABF271C08809DA36D60C397D327B9943A8199040D9E8082CA57EC1368`.
 Это debug-key artifact, он не обновит stable-signed установку.
 
 Реальный TV, ADB и instrumentation не запускались. Поэтому geometry/focus на конкретном

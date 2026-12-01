@@ -1432,6 +1432,29 @@ C-002 нельзя переименовывать в B-002 и помечать b
   settings.
 - Связанные файлы: `docs/DEVELOPMENT.md`, `docs/TESTING.md`.
 
+### R-048 — D-pad прокручивал фильмы без переноса рамки фокуса
+
+- Статус: Resolved in source; hardware verification pending.
+- Обнаружено: 1 декабря 2026 года по пользовательскому скриншоту и проверке каталога.
+- Affected version/commit: redesign source `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6`;
+  опубликованный `0.6.3/code23` новый redesign не содержит.
+- Last-known-good version/commit/tag: C-004 (`0.4.1-dev`) — последний записанный KIVI smoke
+  точных соседних переходов общей шестиколоночной сетки; это не baseline нового дизайна.
+- First-bad version/commit: `cb0703f`; более узкий commit внутри redesign не выделен.
+- Устройство/Android/source: пользовательский Android TV; модель/версия Android и logcat
+  не получены. Анализ и сборка выполнены на macOS без ADB.
+- Воспроизведение: стрелки листали сетку, но визуальный focus оставался на первом фильме.
+- Причина: `TvPosterGrid` запускал coroutine даже для уже скомпонованного соседа; следующее
+  D-pad событие могло отменить job до `requestFocus`, оставляя только выполненный scroll.
+- Исправление: видимый requester вызывается синхронно; coroutine оставлена только для
+  offscreen scroll, а повторные события потребляются до завершения единственного перехода.
+- Protective test: `TvPosterGridDpadTest` проверяет реальный Compose focus после `Right`;
+  `TvPosterGridTest` сохраняет индексные, boundary и append guards.
+- Runtime verification: unit tests и debug test APK собраны; TV/ADB не использовались,
+  фактический key repeat и focus geometry остаются PENDING.
+- Rollback point: `cb0703f5102af6ab3119f3d77ae4ecf311c9acd6` до узкой правки; откат вернёт дефект.
+- Связанные файлы: `TvPosterGrid.kt`, `TvPosterGridDpadTest.kt`, `UI_DESIGN.md`, `TESTING.md`.
+
 ## Шаблон новой записи
 
 ```markdown

@@ -9,6 +9,12 @@
 
 ## [Unreleased]
 
+- Исправлена D-pad-навигация общей сетки Каталога, Поиска, Закладок и Истории: видимый
+  соседний постер получает фокус сразу, а повторные события не отменяют незавершённый
+  переход к следующей невидимой строке (R-048).
+- Иконки Истории и Настроек в rail заменены на цельные clock-history и gear vectors;
+  строки Настроек при фокусе используют приглушённый красный `#7A2025` вместо яркого
+  брендового `#E50914`.
 - Интерфейс переведён на чёрно-красную TV-тему: icon-only rail в порядке Поиск / Главная /
   Каталог / Закладки / История / Настройки, красный poster focus и безтекстовый cinema mark
   во всех launcher/adaptive/banner density resources. Старые `KINOGO`, `for Android TV`,
@@ -32,9 +38,10 @@
 - Добавлены unit guards порядка rail, horizontal row, неполной voice grid, throughput/
   recommendation и bounded retry. Реальный TV/ADB не использовался; D-pad, actual manifest
   switching и network overlay runtime остаются pending hardware verification.
-- Canonical `testDebugUnitTest lintDebug assembleDebug` прошёл за 1 мин 36 с: 96 suites /
+- Canonical `testDebugUnitTest lintDebug assembleDebug` прошёл за 1 мин 22 с: 96 suites /
   499 tests, 0 failures/errors/skips, lint 0 errors / 16 version-only advisories, debug APK
-  собран. Новый hardware baseline не назначался.
+  собран; отдельный test APK с Compose D-pad regression также собран. Новый hardware
+  baseline не назначался.
 - Добавлена самостоятельная памятка по восстановлению и обновлению Gradle checksums после
   очистки кэша или изменения dependencies/toolchain.
 - Зафиксирован и обойдён host crash Android Emulator 36.4.9 (R-047): embedded Running

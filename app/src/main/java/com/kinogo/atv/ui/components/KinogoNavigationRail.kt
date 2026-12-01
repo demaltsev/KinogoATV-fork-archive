@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,8 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kinogo.atv.R
 import com.kinogo.atv.ui.model.TvDestination
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun KinogoNavigationRail(
@@ -168,6 +167,20 @@ internal fun preferredRailFocusIndex(
 
 @Composable
 private fun NavigationIcon(destination: TvDestination, color: Color) {
+    val drawable = when (destination) {
+        TvDestination.History -> R.drawable.ic_history
+        TvDestination.Settings -> R.drawable.ic_settings
+        else -> null
+    }
+    if (drawable != null) {
+        Image(
+            painter = painterResource(drawable),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(color),
+            modifier = Modifier.size(24.dp),
+        )
+        return
+    }
     Canvas(Modifier.size(24.dp)) {
         val lineWidth = 2.dp.toPx()
         val stroke = Stroke(width = lineWidth, cap = StrokeCap.Round)
@@ -212,26 +225,7 @@ private fun NavigationIcon(destination: TvDestination, color: Color) {
                 color,
                 style = stroke,
             )
-            TvDestination.History -> {
-                drawArc(color, 35f, 290f, false, style = stroke)
-                drawLine(color, center, Offset(center.x, size.height * 0.31f), lineWidth, StrokeCap.Round)
-                drawLine(color, center, Offset(size.width * 0.68f, center.y), lineWidth, StrokeCap.Round)
-                drawLine(color, Offset(size.width * 0.2f, size.height * 0.35f), Offset(size.width * 0.13f, size.height * 0.58f), lineWidth, StrokeCap.Round)
-                drawLine(color, Offset(size.width * 0.2f, size.height * 0.35f), Offset(size.width * 0.42f, size.height * 0.38f), lineWidth, StrokeCap.Round)
-            }
-            TvDestination.Settings -> {
-                drawCircle(color, size.minDimension * 0.17f, style = stroke)
-                repeat(8) { index ->
-                    val angle = Math.toRadians(index * 45.0)
-                    drawLine(
-                        color,
-                        Offset(center.x + cos(angle).toFloat() * size.width * 0.29f, center.y + sin(angle).toFloat() * size.height * 0.29f),
-                        Offset(center.x + cos(angle).toFloat() * size.width * 0.4f, center.y + sin(angle).toFloat() * size.height * 0.4f),
-                        lineWidth,
-                        StrokeCap.Round,
-                    )
-                }
-            }
+            TvDestination.History, TvDestination.Settings -> Unit
         }
     }
 }

@@ -400,6 +400,21 @@ fun TvPosterGrid(
                         is PosterGridNavigationDecision.Move -> {
                             val target = items.getOrNull(decision.targetIndex)
                                 ?: return@onPreviewKeyEvent true
+                            val targetRequester = if (
+                                decision.targetIndex == 0 && firstFocus != null
+                            ) {
+                                firstFocus
+                            } else {
+                                focusRequestersById[target.id]
+                            }
+                            if (runCatching { targetRequester?.requestFocus() == true }
+                                    .getOrDefault(false)
+                            ) {
+                                return@onPreviewKeyEvent true
+                            }
+                            if (focusMoveJob?.isActive == true) {
+                                return@onPreviewKeyEvent true
+                            }
                             focusMoveJob?.cancel()
                             focusMoveGeneration++
                             val moveGeneration = focusMoveGeneration
@@ -431,14 +446,14 @@ fun TvPosterGrid(
                                             it.key == target.id
                                         }
                                     ) {
-                                        val targetRequester = if (
+                                        val visibleTargetRequester = if (
                                             decision.targetIndex == 0 && firstFocus != null
                                         ) {
                                             firstFocus
                                         } else {
                                             focusRequestersById[target.id]
                                         }
-                                        runCatching { targetRequester?.requestFocus() }
+                                        runCatching { visibleTargetRequester?.requestFocus() }
                                     }
                                 } finally {
                                     if (

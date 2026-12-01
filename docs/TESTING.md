@@ -4,6 +4,15 @@
 
 ## Redesign / playback network acceptance — 2026-12-01
 
+R-048 добавляет `TvPosterGridDpadTest`: из первой карточки `Right` должен сфокусировать
+вторую, а не только прокрутить контейнер. Test APK компилируется через
+`assembleDebugAndroidTest`; `connectedDebugAndroidTest` на пользовательском TV не запускается.
+Цвет иконок по-прежнему задаётся tint rail, а два новых vector resources проверяются Android
+resource compiler/lint. Реальная геометрия и key repeat на TV остаются ручной приёмкой.
+`testDebugUnitTest assembleDebugAndroidTest` прошёл за 46 с; обязательный canonical
+`testDebugUnitTest lintDebug assembleDebug` — за 1 мин 22 с, 96 suites / 499 tests,
+lint 0 errors / 16 version-only advisories.
+
 Автоматические guards покрывают точный порядок rail, отсутствие wrap в horizontal Home row,
 трёхколоночную voiceover grid с неполной последней строкой, rolling throughput threshold,
 выбор следующего реально доступного качества и bounded retry `1/2/4 s`. Canonical evidence
