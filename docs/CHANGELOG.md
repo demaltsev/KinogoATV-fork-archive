@@ -9,12 +9,12 @@
 
 ## [Unreleased]
 
-- Иконка внутри приложения, legacy/adaptive launcher и Android TV banner заменена на
-  предоставленное SVG-artwork во всех density; генератор assets обновлён тем же контрактом.
+- После получения только системной миниатюры вместо исходного SVG восстановлен рабочий
+  красно-чёрный cinema mark внутри приложения, в legacy/adaptive launcher и Android TV banner.
 - Иконка в rail стала декоративной и нефокусируемой; оставшийся About dialog, неиспользуемый
   donation QR и внешние действия удалены.
-- Верхний отступ списка Настроек увеличен до `14 dp`, поэтому account heading и первая
-  карточка не перекрывают заголовок раздела при начальном фокусе.
+- Account heading и первая карточка Настроек объединены в один lazy-item, а первоначальный
+  фокус отложен до стабильной layout; heading больше не прокручивается под заголовок экрана.
 - Исправлена D-pad-навигация общей сетки Каталога, Поиска, Закладок и Истории: видимый
   соседний постер получает фокус сразу, а повторные события не отменяют незавершённый
   переход к следующей невидимой строке (R-048).
@@ -52,7 +52,7 @@
   recommendation и bounded retry. Реальный TV/ADB не использовался; D-pad, actual manifest
   switching и network overlay runtime остаются pending hardware verification.
 - Canonical `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest` прошёл за
-  1 мин 2 с: 88 suites / 474 tests, 0 failures/errors/skips, lint 0 errors / 16
+  1 мин 38 с: 88 suites / 474 tests, 0 failures/errors/skips, lint 0 errors / 16
   version-only advisories, debug и test APK собраны. Новый hardware
   baseline не назначался.
 - Добавлена самостоятельная памятка по восстановлению и обновлению Gradle checksums после

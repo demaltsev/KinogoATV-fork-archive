@@ -1489,9 +1489,10 @@ C-002 нельзя переименовывать в B-002 и помечать b
 - Обнаружено: 1 декабря 2026 года по пользовательскому скриншоту.
 - Affected version/commit: текущий redesign working tree.
 - Last-known-good version/commit/tag: неизвестен для новой компоновки Настроек.
-- Причина: `LazyColumn` имел только `2 dp` сверху; initial account focus/bring-into-view
-  поднимал heading и карточку вплотную под внешний `TvSectionTitle`.
-- Исправление: постоянный верхний content padding списка увеличен до `14 dp`.
+- Причина: initial account focus запрашивался до стабильной layout, а heading и карточка
+  были разными lazy-items; bring-into-view мог отдельно поднять heading под `TvSectionTitle`.
+- Исправление: heading и карточка объединены в один lazy-item с `10 dp` сверху; initial focus
+  запрашивается после двух Compose frames и повторяется только при неудаче.
 - Protective test: Settings Compose tests и Android test APK компилируются; точная geometry
   требует TV/эмулятор screenshot.
 - Runtime verification: TV/ADB не использовались.

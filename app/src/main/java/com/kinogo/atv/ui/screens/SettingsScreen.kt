@@ -117,7 +117,15 @@ fun SettingsScreen(
     val regularSections = sections.filterNot { it.id == "sources" }
 
     LaunchedEffect(requestInitialFocus) {
-        if (requestInitialFocus) initialFocus.requestFocus()
+        if (requestInitialFocus) {
+            repeat(2) { withFrameNanos { } }
+            repeat(3) {
+                if (runCatching { initialFocus.requestFocus() }.getOrDefault(false)) {
+                    return@LaunchedEffect
+                }
+                withFrameNanos { }
+            }
+        }
     }
     BackHandler(enabled = showManualMirrorDialog) { showManualMirrorDialog = false }
     BackHandler(enabled = mirrorRemovalId != null) { mirrorRemovalId = null }
@@ -133,11 +141,14 @@ fun SettingsScreen(
             TvSectionTitle(text = "Настройки", trailing = "TV-профиль")
             LazyColumn(
                 modifier = Modifier.testTag("settings-list"),
-                contentPadding = PaddingValues(start = 2.dp, top = 14.dp, end = 10.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 10.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                item(key = "account-heading") {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                item(key = "account-section") {
+                    Column(
+                        modifier = Modifier.padding(top = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(
                             text = "Аккаунт Kinogo",
                             color = MaterialTheme.colorScheme.primary,
@@ -153,20 +164,18 @@ fun SettingsScreen(
                             color = Color(0xFF96A4B8),
                             fontSize = 11.sp,
                         )
+                        AccountCard(
+                            state = accountState,
+                            initialFocus = initialFocus,
+                            pendingSyncCount = pendingSyncCount,
+                            syncMessage = syncMessage,
+                            onLogin = { showAccountDialog = true },
+                            onRegister = onRegistrationOpen,
+                            onReconnect = onAccountReconnect,
+                            onSyncNow = onSyncNow,
+                            onRemove = { showRemoveAccountDialog = true },
+                        )
                     }
-                }
-                item(key = "account-card") {
-                    AccountCard(
-                        state = accountState,
-                        initialFocus = initialFocus,
-                        pendingSyncCount = pendingSyncCount,
-                        syncMessage = syncMessage,
-                        onLogin = { showAccountDialog = true },
-                        onRegister = onRegistrationOpen,
-                        onReconnect = onAccountReconnect,
-                        onSyncNow = onSyncNow,
-                        onRemove = { showRemoveAccountDialog = true },
-                    )
                 }
                 item(key = "mirror-heading") {
                     Column(

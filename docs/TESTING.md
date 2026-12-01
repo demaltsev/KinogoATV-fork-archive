@@ -12,7 +12,7 @@ resource compiler/lint. Реальная геометрия и key repeat на T
 `KinogoTvInitialFocusTest` дополнительно фиксирует, что декоративная иконка над rail не
 входит в D-pad focus graph и не открывает About.
 Обязательный `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest` прошёл за
-1 мин 2 с, 88 suites / 474 tests,
+1 мин 38 с, 88 suites / 474 tests,
 lint 0 errors / 16 version-only advisories.
 
 Автоматические guards покрывают точный порядок rail, focus общей Home/Catalog grid,
